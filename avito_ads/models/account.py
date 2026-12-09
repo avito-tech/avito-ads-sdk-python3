@@ -52,20 +52,23 @@ class Balance(Model):
 
     @property
     def balance(self) -> int:
-        """Баланс в рублях."""
+        """Баланс в целых рублях без копеек; для точной суммы — :attr:`balance_kopeks`."""
         return self._int("balance") or 0
 
     @property
     def bonus_balance(self) -> int:
-        """Бонусный баланс в рублях."""
+        """Бонусный баланс в целых рублях без копеек.
+
+        Для точной суммы — :attr:`bonus_balance_kopeks`.
+        """
         return self._int("bonusBalance") or 0
 
     @property
     def balance_kopeks(self) -> int:
-        """Баланс в копейках (``balanceKopeks``)."""
+        """Полный баланс в копейках (``balanceKopeks``)."""
         return self._int("balanceKopeks") or 0
 
     @property
     def bonus_balance_kopeks(self) -> int:
-        """Бонусный баланс в копейках (``bonusBalanceKopeks``)."""
+        """Полный бонусный баланс в копейках (``bonusBalanceKopeks``)."""
         return self._int("bonusBalanceKopeks") or 0

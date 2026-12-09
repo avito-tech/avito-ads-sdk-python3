@@ -6,7 +6,7 @@
 
 Политика неизвестных значений: перечисления проверяют только **входные**
 значения (роли пользователей, поля договора, тип юрлица). Поля ответов API
-(статусы, ``budgetFrequency``, ``statusReasons`` и т. п.) модели возвращают
+(статусы, ``budgetFrequency``, ``campaignStrategy``, ``statusReasons`` и т. п.) модели возвращают
 строкой как есть и не приводят к enum, поэтому новое значение, добавленное в
 API, не вызывает ошибку. Сравнивайте их со значениями enum:
 ``campaign.status == CampaignStatus.ACTIVE``.
@@ -195,6 +195,39 @@ class BudgetFrequency(BaseEnum):
     ENTIRE_PERIOD = "entirePeriod"
 
 
+class CampaignStrategy(BaseEnum):
+    """Стратегия кампании (``Campaign.campaignStrategy``)."""
+
+    MAX_CLICKS = "maxClicks"
+    MAX_CONVERSION = "maxConversion"
+    MAX_IMPRESSIONS = "maxImpressions"
+    MAX_REACH = "maxReach"
+
+
+class LandingTargetType(BaseEnum):
+    """Тип цели посадочной страницы (``Landing.targetType``)."""
+
+    EXTERNAL = "external"
+    ITEM = "item"
+    USER_PROFILE = "user_profile"
+    BRANDS_PROFILE = "brands_profile"
+    BRANDSPACE = "brandspace"
+
+
+class GroupBiddingMode(BaseEnum):
+    """Режим ставки группы (``GroupBidding.mode``)."""
+
+    MANUAL = "manual"
+    AUTO_BID = "autoBid"
+
+
+class GroupAutoBidMode(BaseEnum):
+    """Режим автоставки группы (``GroupBidding.autoBidMode``)."""
+
+    MIN_BID = "minBid"
+    MAX_BID = "maxBid"
+
+
 class ConversionGoalType(BaseEnum):
     """Тип целевого действия, по которому рассчитаны CPA и CR (``Conversions.goalType``)."""
 
@@ -220,6 +253,7 @@ class GroupFormat(BaseEnum):
     MEDIA_PREMIUM = "mediaPremium"
     MEDIA = "media"
     NATIVE = "native"
+    MEDIA_NATIVE = "mediaNative"
     HTML_PREMIUM = "htmlPremium"
     HTML = "html"
     VIDEO = "video"

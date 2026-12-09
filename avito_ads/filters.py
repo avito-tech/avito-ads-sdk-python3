@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict, Iterable, List, Mapping, Union
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,20 @@ class AdvertiserFilter(BaseFilter):
         return self
 
 
+#: Фильтр сторон договора: :class:`AdvertiserFilter`, словарь ``{"ids", "inns", "roles"}``
+#: или список ID рекламодателей.
+ContractPartyFilterType = Union["AdvertiserFilter", Mapping[str, Any], Iterable[int]]
+
+
+def _contract_party(value: ContractPartyFilterType) -> Dict[str, Any]:
+    """Приводит фильтр стороны договора к объекту API ``ContractPartyFilter``."""
+    if isinstance(value, AdvertiserFilter):
+        return value.to_dict()
+    if isinstance(value, Mapping):
+        return dict(value)
+    return {"ids": list(value)}
+
+
 class ContractsFilter(BaseFilter):
     """Фильтр договоров."""
 
@@ -64,12 +78,20 @@ class ContractsFilter(BaseFilter):
         self._set("numbers", numbers)
         return self
 
-    def contractors(self, contractors: List[int]) -> "ContractsFilter":
-        self._set("contractors", contractors)
+    def contractors(self, contractors: ContractPartyFilterType) -> "ContractsFilter":
+        """Исполнители: :class:`AdvertiserFilter` (``ids``/``inns``/``roles``) или список ID.
+
+        Список ID отправляется объектом ``{"ids": [...]}``.
+        """
+        self._set("contractors", _contract_party(contractors))
         return self
 
-    def clients(self, clients: List[int]) -> "ContractsFilter":
-        self._set("clients", clients)
+    def clients(self, clients: ContractPartyFilterType) -> "ContractsFilter":
+        """Заказчики: :class:`AdvertiserFilter` (``ids``/``inns``/``roles``) или список ID.
+
+        Список ID отправляется объектом ``{"ids": [...]}``.
+        """
+        self._set("clients", _contract_party(clients))
         return self
 
 

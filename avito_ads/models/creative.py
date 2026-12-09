@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .base import Model, warn_deprecated
+from .landing import Landing
 
 
 class KKTUFieldValue(Model):
@@ -50,7 +51,13 @@ class Creative(Model):
 
     @property
     def link(self) -> Optional[str]:
+        """Целевая ссылка креатива."""
         return self._str("link")
+
+    @property
+    def landing(self) -> Optional[Landing]:
+        """Посадочная страница креатива; ``None`` — нет в ответе."""
+        return self._model("landing", Landing)
 
     @property
     def status(self) -> Optional[str]:
@@ -107,7 +114,12 @@ class Creative(Model):
 
     @property
     def origin_url(self) -> Optional[str]:
-        """Оригинальная ссылка для аналитики (``originUrl``)."""
+        """Оригинальная ссылка для аналитики (``originUrl``).
+
+        .. deprecated:: 1.7.1
+            Используйте :attr:`link`. Поле остаётся для совместимости.
+        """
+        warn_deprecated("Creative.origin_url", "используйте Creative.link.")
         return self._str("originUrl")
 
     @property
@@ -119,6 +131,17 @@ class Creative(Model):
     def kktu_fields(self) -> List[KKTUFieldValue]:
         """Заполненные поля динамической формы ККТУ (``kktuFields``)."""
         return self._models("kktuFields", KKTUFieldValue)
+
+    @property
+    def kktu_field_values(self) -> Dict[str, str]:
+        """Сохранённые значения полей ККТУ: ID поля -> строка (``kktuFieldValues``).
+
+        Пустые строки и CSV документов сохраняются как есть; сформированной
+        юридической информации нет. ``{}`` — значений нет. :attr:`kktu_fields`
+        остаётся прежним представлением.
+        """
+        return {str(key): str(value) for key, value in self._dict("kktuFieldValues").items()
+                if value is not None}
 
     @property
     def legal_info(self) -> Dict[str, Any]:

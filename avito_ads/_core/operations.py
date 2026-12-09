@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Callable, Dict, Generic, List, Optional, Type, TypeVar, Union
+from typing import Any, Callable, Dict, Generic, Iterable, List, Optional, Type, TypeVar, Union
 
 from ..contract_builder import ContractBuilder
 from ..enums import LegalType, UserRole
@@ -31,6 +31,7 @@ from ..models import (
     Creative,
     CreativeStatistic,
     EntityStatistic,
+    EntityTree,
     Group,
     GroupStatistic,
     User,
@@ -52,12 +53,15 @@ class Operation(Generic[T]):
     :param path: путь относительно базового URI (без ведущего слэша).
     :param body: тело запроса (сериализуется в JSON) либо ``None``.
     :param parse: функция разбора :class:`ApiResponse` в результат.
+    :param params: query-параметры либо ``None``; значение-список передаётся
+        повтором параметра (``campaignIDs=1&campaignIDs=2``).
     """
 
     method: str
     path: str
     body: Optional[Dict[str, Any]]
     parse: Callable[[ApiResponse], T]
+    params: Optional[Dict[str, Any]] = None
 
 
 def account_path(account_id: int, suffix: str = "") -> str:
@@ -135,6 +139,27 @@ def get_balance(account_id: int) -> "Operation[Balance]":
     )
 
 
+def get_entity_tree(
+    account_id: int, campaign_ids: Optional[Iterable[int]] = None
+) -> "Operation[EntityTree]":
+    """Дерево кампаний, групп и креативов.
+
+    Пустой или не заданный список ID — параметр ``campaignIDs`` не передаётся и
+    API возвращает дерево всех кампаний аккаунта (пустое значение параметра дало
+    бы пустое дерево). ID передаются повтором параметра как есть: без проверки,
+    дедупликации и разбиения на части.
+    """
+    ids = list(campaign_ids) if campaign_ids is not None else []
+    params: Optional[Dict[str, Any]] = {"campaignIDs": ids} if ids else None
+    return Operation(
+        "GET",
+        account_path(account_id, "entity-tree"),
+        None,
+        lambda r: EntityTree.from_dict(r.data),
+        params,
+    )
+
+
 def create_sandbox_account(
     account_id: int,
     inn: str,
@@ -187,7 +212,7 @@ def list_children(account_id: int, with_balances: bool) -> "Operation[List[Child
 
 
 def create_nonpayer_child(
-    account_id: int, short_name: str, is_self_advertising_enabled: bool
+    account_id: int, short_name: str, is_self_advertising_enabled: bool = True
 ) -> "Operation[CreatedChildAccount]":
     body = {"shortName": short_name, "isSelfAdvertisingEnabled": is_self_advertising_enabled}
     return Operation(

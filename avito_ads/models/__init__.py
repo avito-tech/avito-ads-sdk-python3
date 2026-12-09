@@ -5,7 +5,7 @@ from __future__ import annotations
 from .account import Account, Balance
 from .advertiser import Advertiser
 from .base import Model
-from .campaign import Campaign
+from .campaign import Campaign, CampaignGoals
 from .child_account import ChildAccount
 from .contract import Contract
 from .created import (
@@ -15,7 +15,9 @@ from .created import (
     CreatedContract,
 )
 from .creative import Creative, KKTUFieldValue
-from .group import FrequencyRule, Group
+from .entity_tree import CampaignTreeNode, CreativeTreeNode, EntityTree, GroupTreeNode
+from .group import FrequencyRule, Group, GroupBidding
+from .landing import Landing
 from .statistics import (
     CampaignStatistic,
     CampaignStatisticResult,
@@ -35,6 +37,8 @@ __all__ = [
     "Balance",
     "Advertiser",
     "Campaign",
+    "CampaignGoals",
+    "Landing",
     "ChildAccount",
     "Contract",
     "CreatedAccount",
@@ -44,7 +48,12 @@ __all__ = [
     "Creative",
     "KKTUFieldValue",
     "Group",
+    "GroupBidding",
     "FrequencyRule",
+    "EntityTree",
+    "CampaignTreeNode",
+    "GroupTreeNode",
+    "CreativeTreeNode",
     "CampaignStatistic",
     "CampaignStatisticResult",
     "ConversionData",
