@@ -53,11 +53,17 @@ class AsyncHttpTransport:
 
     async def execute(self, operation: "Operation[T]") -> T:
         """Исполняет операцию и возвращает разобранный результат."""
-        response = await self.request(operation.method, operation.path, operation.body)
+        response = await self.request(
+            operation.method, operation.path, operation.body, operation.params
+        )
         return operation.parse(response)
 
     async def request(
-        self, method: str, path: str, body: Optional[Dict[str, Any]] = None
+        self,
+        method: str,
+        path: str,
+        body: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
     ) -> ApiResponse:
         url = self._base_uri + path.lstrip("/")
         attempt = 0
@@ -73,6 +79,7 @@ class AsyncHttpTransport:
                     method,
                     url,
                     json=body if body is not None else None,
+                    params=params,
                     headers=headers,
                     timeout=self._timeout,
                 )

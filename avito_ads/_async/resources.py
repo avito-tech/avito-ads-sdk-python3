@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Any, AsyncIterator, Dict, List, Optional, Union
+from typing import Any, AsyncIterator, Dict, Iterable, List, Optional, Union
 
 from .._core import operations as ops
 from .._core.operations import FilterType
@@ -26,6 +26,7 @@ from ..models import (
     CreatedContract,
     Creative,
     CreativeStatistic,
+    EntityTree,
     Group,
     GroupStatistic,
     User,
@@ -43,15 +44,35 @@ class _AsyncResource:
 
 
 class AsyncAccountResource(_AsyncResource):
-    """Реквизиты, баланс, создание тестового аккаунта."""
+    """Реквизиты, баланс, дерево кампаний, создание тестового аккаунта."""
 
     async def get(self) -> Account:
-        """Реквизиты текущего аккаунта (``GET /v1/account/{accountID}``)."""
+        """Реквизиты текущего аккаунта (``GET /v1/account/{accountID}``).
+
+        Право ключа: ``public`` — есть у любого действующего ключа.
+        """
         return await self._http.execute(ops.get_account(self._account_id))
 
     async def get_balance(self) -> Balance:
-        """Баланс текущего аккаунта (``GET /v1/account/{accountID}/balance``)."""
+        """Баланс текущего аккаунта (``GET /v1/account/{accountID}/balance``).
+
+        Право ключа: ``billing.read``.
+        """
         return await self._http.execute(ops.get_balance(self._account_id))
+
+    async def get_entity_tree(self, campaign_ids: Optional[Iterable[int]] = None) -> EntityTree:
+        """Дерево кампаний → групп → креативов с ID и названиями.
+
+        ``GET /v1/account/{accountID}/entity-tree``. Без ``campaign_ids`` (или с пустым
+        списком) — дерево всех кампаний аккаунта; со списком — только этих кампаний.
+        ID передаются как есть: чужие и несуществующие API молча пропускает, порядок
+        кампаний в ответе может не совпадать с порядком ID. Для всего аккаунта
+        передавайте метод без ID; со списком — до ~1000 ID за вызов (длинный URL
+        отклоняется ответом 414).
+
+        Право ключа: ``public`` — есть у любого действующего ключа.
+        """
+        return await self._http.execute(ops.get_entity_tree(self._account_id, campaign_ids))
 
     async def create_sandbox_account(
         self,
@@ -74,6 +95,10 @@ class AsyncAccountResource(_AsyncResource):
 
         Ответы ``200`` и ``207`` (аккаунт создан, но часть sandbox-данных не
         подготовилась) — успех; предупреждения — в ``CreatedAccount.warnings``.
+
+        Тестовые кампании, группы и креативы создаются асинхронно после подготовки
+        договора оферты: успешный ответ их не гарантирует — они могут появиться позже
+        или не создаться при ошибке. Права ключа не проверяются.
         """
         return await self._http.execute(
             ops.create_sandbox_account(
@@ -95,29 +120,48 @@ class AsyncChildAccountResource(_AsyncResource):
     """Дочерние аккаунты и переводы средств/бонусов."""
 
     async def list(self) -> List[ChildAccount]:
-        """Список дочерних аккаунтов (``GET /v1/account/{accountID}/children``)."""
+        """Список дочерних аккаунтов (``GET /v1/account/{accountID}/children``).
+
+        Право ключа: ``account.read``.
+        """
         return await self._http.execute(ops.list_children(self._account_id, with_balances=False))
 
     async def list_with_balances(self) -> List[ChildAccount]:
-        """Список дочерних аккаунтов с балансами."""
+        """Список дочерних аккаунтов с балансами.
+
+        Право ключа: ``account.read`` и ``billing.read`` (нужны оба).
+        """
         return await self._http.execute(ops.list_children(self._account_id, with_balances=True))
 
     async def create_nonpayer_child(
-        self, short_name: str, is_self_advertising_enabled: bool
+        self, short_name: str, is_self_advertising_enabled: bool = True
     ) -> CreatedChildAccount:
-        """Создаёт дочерний аккаунт-непокупатель."""
+        """Создаёт дочерний аккаунт-неплательщик на том же договоре.
+
+        ``short_name`` — краткое название, до 63 символов.
+        ``is_self_advertising_enabled`` разрешает рекламировать родительский аккаунт;
+        по умолчанию ``True``, как в API.
+
+        Право ключа: ``account.write``.
+        """
         return await self._http.execute(
             ops.create_nonpayer_child(self._account_id, short_name, is_self_advertising_enabled)
         )
 
     async def transfer_funds(self, account_id_to: int, amount: int) -> None:
-        """Перевод денежных средств (сумма >= 1)."""
+        """Перевод денежных средств (сумма >= 1).
+
+        Право ключа: ``billing.write``.
+        """
         await self._http.execute(
             ops.transfer(self._account_id, "funds-transfer", account_id_to, amount)
         )
 
     async def transfer_bonus(self, account_id_to: int, amount: int) -> None:
-        """Перевод бонусов (сумма >= 1)."""
+        """Перевод бонусов (сумма >= 1).
+
+        Право ключа: ``billing.write``.
+        """
         await self._http.execute(
             ops.transfer(self._account_id, "bonus-transfer", account_id_to, amount)
         )
@@ -138,7 +182,13 @@ class AsyncAdvertiserResource(_AsyncResource):
         legal_type: str,
         kpp: Optional[str] = None,
     ) -> CreatedAdvertiser:
-        """Создаёт рекламодателя (``POST /v1/account/{accountID}/create-advertiser``)."""
+        """Создаёт рекламодателя (``POST /v1/account/{accountID}/create-advertiser``).
+
+        Форматы: ``inn`` — 10 цифр (юрлицо) или 12 (ИП); ``kpp`` — 9 цифр, для ИП
+        можно не передавать; ``ogrn`` — 13 цифр (ОГРН) или 15 (ОГРНИП).
+
+        Право ключа: ``advertiser.write``.
+        """
         return await self._http.execute(
             ops.create_advertiser(
                 self._account_id,
@@ -157,14 +207,20 @@ class AsyncAdvertiserResource(_AsyncResource):
     async def list(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT, page: int = 1
     ) -> PaginatedResult[Advertiser]:
-        """Список рекламодателей (``POST /v1/account/{accountID}/advertisers``)."""
+        """Список рекламодателей (``POST /v1/account/{accountID}/advertisers``).
+
+        Право ключа: ``advertiser.read``.
+        """
         request = ops.make_list_request(filter, limit, page)
         return await self._http.execute(ops.list_advertisers(self._account_id, request))
 
     def iterate(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT
     ) -> AsyncIterator[Advertiser]:
-        """Асинхронный перебор всех рекламодателей по всем страницам."""
+        """Асинхронный перебор всех рекламодателей по всем страницам.
+
+        Право ключа: ``advertiser.read``.
+        """
         request = ops.make_list_request(filter, limit, 1)
 
         async def loader(req: Any) -> PaginatedResult[Advertiser]:
@@ -177,21 +233,30 @@ class AsyncContractResource(_AsyncResource):
     """Договоры."""
 
     async def create(self, contract: Union[ContractBuilder, Dict[str, Any]]) -> CreatedContract:
-        """Создаёт договор (билдер или готовый словарь)."""
+        """Создаёт договор (билдер или готовый словарь).
+
+        Право ключа: ``advertiser.write``.
+        """
         body = ops.contract_body(contract)
         return await self._http.execute(ops.create_contract(self._account_id, body))
 
     async def list(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT, page: int = 1
     ) -> PaginatedResult[Contract]:
-        """Список договоров (``POST /v1/account/{accountID}/contracts``)."""
+        """Список договоров (``POST /v1/account/{accountID}/contracts``).
+
+        Право ключа: ``advertiser.read``.
+        """
         request = ops.make_list_request(filter, limit, page)
         return await self._http.execute(ops.list_contracts(self._account_id, request))
 
     def iterate(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT
     ) -> AsyncIterator[Contract]:
-        """Асинхронный перебор всех договоров по всем страницам."""
+        """Асинхронный перебор всех договоров по всем страницам.
+
+        Право ключа: ``advertiser.read``.
+        """
         request = ops.make_list_request(filter, limit, 1)
 
         async def loader(req: Any) -> PaginatedResult[Contract]:
@@ -206,14 +271,20 @@ class AsyncCampaignResource(_AsyncResource):
     async def list(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT, page: int = 1
     ) -> PaginatedResult[Campaign]:
-        """Список кампаний (``POST /v1/account/{accountID}/campaigns``)."""
+        """Список кампаний (``POST /v1/account/{accountID}/campaigns``).
+
+        Право ключа: ``campaign.read``.
+        """
         request = ops.make_list_request(filter, limit, page)
         return await self._http.execute(ops.list_campaigns(self._account_id, request))
 
     def iterate(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT
     ) -> AsyncIterator[Campaign]:
-        """Асинхронный перебор всех кампаний по всем страницам."""
+        """Асинхронный перебор всех кампаний по всем страницам.
+
+        Право ключа: ``campaign.read``.
+        """
         request = ops.make_list_request(filter, limit, 1)
 
         async def loader(req: Any) -> PaginatedResult[Campaign]:
@@ -228,14 +299,20 @@ class AsyncGroupResource(_AsyncResource):
     async def list(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT, page: int = 1
     ) -> PaginatedResult[Group]:
-        """Список групп (``POST /v1/account/{accountID}/groups``)."""
+        """Список групп (``POST /v1/account/{accountID}/groups``).
+
+        Право ключа: ``campaign.read``.
+        """
         request = ops.make_list_request(filter, limit, page)
         return await self._http.execute(ops.list_groups(self._account_id, request))
 
     def iterate(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT
     ) -> AsyncIterator[Group]:
-        """Асинхронный перебор всех групп по всем страницам."""
+        """Асинхронный перебор всех групп по всем страницам.
+
+        Право ключа: ``campaign.read``.
+        """
         request = ops.make_list_request(filter, limit, 1)
 
         async def loader(req: Any) -> PaginatedResult[Group]:
@@ -247,6 +324,8 @@ class AsyncGroupResource(_AsyncResource):
         """Изменить бюджет группы (значение >= 1).
 
         :raises ConflictError: 409 — группу изменили параллельно; перечитайте её и повторите.
+
+        Право ключа: ``campaign.write``.
         """
         await self._http.execute(ops.change_group_budget(self._account_id, group_id, budget))
 
@@ -254,6 +333,8 @@ class AsyncGroupResource(_AsyncResource):
         """Изменить ставку группы (значение >= 1).
 
         :raises ConflictError: 409 — группу изменили параллельно; перечитайте её и повторите.
+
+        Право ключа: ``campaign.write``.
         """
         await self._http.execute(ops.change_group_price(self._account_id, group_id, price))
 
@@ -264,14 +345,20 @@ class AsyncCreativeResource(_AsyncResource):
     async def list(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT, page: int = 1
     ) -> PaginatedResult[Creative]:
-        """Список креативов (``POST /v1/account/{accountID}/creatives``)."""
+        """Список креативов (``POST /v1/account/{accountID}/creatives``).
+
+        Право ключа: ``campaign.read``.
+        """
         request = ops.make_list_request(filter, limit, page)
         return await self._http.execute(ops.list_creatives(self._account_id, request))
 
     def iterate(
         self, filter: FilterType = None, limit: int = DEFAULT_LIMIT
     ) -> AsyncIterator[Creative]:
-        """Асинхронный перебор всех креативов по всем страницам."""
+        """Асинхронный перебор всех креативов по всем страницам.
+
+        Право ключа: ``campaign.read``.
+        """
         request = ops.make_list_request(filter, limit, 1)
 
         async def loader(req: Any) -> PaginatedResult[Creative]:
@@ -295,6 +382,8 @@ class AsyncStatisticsResource(_AsyncResource):
 
         ``include_conversions=True`` добавляет конверсии кампании и групп
         (``StatsData.conversions``).
+
+        Право ключа: ``stats.read``.
         """
         return await self._http.execute(
             ops.campaign_statistics(
@@ -318,6 +407,8 @@ class AsyncStatisticsResource(_AsyncResource):
         """Статистика по группам кампании (от 1 до 5000 ID).
 
         ``include_conversions=True`` добавляет конверсии групп (``StatsData.conversions``).
+
+        Право ключа: ``stats.read``.
         """
         return await self._http.execute(
             ops.group_statistics(
@@ -333,7 +424,10 @@ class AsyncStatisticsResource(_AsyncResource):
     async def creatives(
         self, campaign_id: int, date_from: str, date_to: str, creative_ids: List[int]
     ) -> List[CreativeStatistic]:
-        """Статистика по креативам кампании (от 1 до 5000 ID)."""
+        """Статистика по креативам кампании (от 1 до 5000 ID).
+
+        Право ключа: ``stats.read``.
+        """
         return await self._http.execute(
             ops.creative_statistics(
                 self._account_id, campaign_id, date_from, date_to, creative_ids
@@ -345,19 +439,31 @@ class AsyncUserResource(_AsyncResource):
     """Пользователи аккаунта."""
 
     async def list(self) -> List[User]:
-        """Список пользователей (``GET /v1/account/{accountID}/users``)."""
+        """Список пользователей (``GET /v1/account/{accountID}/users``).
+
+        Право ключа: ``account.read``.
+        """
         return await self._http.execute(ops.list_users(self._account_id))
 
     async def add(self, user_id: int, role: Union[str, UserRole]) -> None:
-        """Добавить пользователя (``POST /v1/account/{accountID}/add-user``)."""
+        """Добавить пользователя (``POST /v1/account/{accountID}/add-user``).
+
+        Право ключа: ``account.write``.
+        """
         await self._http.execute(ops.add_user(self._account_id, user_id, role))
 
     async def set_role(self, user_id: int, role: Union[str, UserRole]) -> None:
-        """Изменить роль пользователя (``POST /v1/account/{accountID}/set-user-role``)."""
+        """Изменить роль пользователя (``POST /v1/account/{accountID}/set-user-role``).
+
+        Право ключа: ``account.write``.
+        """
         await self._http.execute(ops.set_user_role(self._account_id, user_id, role))
 
     async def delete(self, user_id: int) -> None:
-        """Удалить пользователя (``DELETE /v1/account/{accountID}/delete-user/{userID}``)."""
+        """Удалить пользователя (``DELETE /v1/account/{accountID}/delete-user/{userID}``).
+
+        Право ключа: ``account.write``.
+        """
         await self._http.execute(ops.delete_user(self._account_id, user_id))
 
 

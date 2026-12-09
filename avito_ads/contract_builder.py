@@ -5,15 +5,18 @@
 
 Правила по типу:
 
-* ``service``      — обязательны ``subject``, ``isReportingRequired``, ``date``,
-  ``number``; запрещён ``cid``.
-* ``intermediary`` — обязательны ``subject``, ``object``, ``isReportingRequired``,
-  ``isFundsAllocationToPrincipal``, ``date``, ``number``; запрещён ``cid``.
+* ``service``      — обязательны ``subject``, ``date``, ``number``; запрещён ``cid``.
+* ``intermediary`` — обязательны ``subject``, ``object``, ``date``, ``number``;
+  запрещён ``cid``.
 * ``external``     — обязателен ``cid``; запрещён ``parentId``; ``date``/``number``
   необязательны.
 
 Поле ``intermediary`` (данные исполнителя) обязательно, если не задан
 ``parentId``, и недопустимо, если ``parentId`` задан (доп. соглашение).
+
+Флаги ``isReportingRequired`` и ``isFundsAllocationToPrincipal`` необязательны
+для всех типов: не заданные в тело не попадают, и API подставляет ``false``;
+заданные явно передаются как есть.
 """
 
 from __future__ import annotations
@@ -95,10 +98,12 @@ class ContractBuilder:
         return self
 
     def reporting_required(self, value: bool) -> "ContractBuilder":
+        """Исполнитель отчитывается по креативам; не задано — API подставит ``false``."""
         self._data["isReportingRequired"] = value
         return self
 
     def funds_allocation_to_principal(self, value: bool) -> "ContractBuilder":
+        """Средства на размещение идут принципалу; не задано — API подставит ``false``."""
         self._data["isFundsAllocationToPrincipal"] = value
         return self
 
@@ -134,10 +139,6 @@ class ContractBuilder:
 
         if contract_type in (ContractType.SERVICE.value, ContractType.INTERMEDIARY.value):
             self._require("subject", f"Для договора типа {contract_type} обязателен subject.")
-            self._require(
-                "isReportingRequired",
-                f"Для договора типа {contract_type} обязателен isReportingRequired.",
-            )
             self._require("date", f"Для договора типа {contract_type} обязательны date и number.")
             self._require("number", f"Для договора типа {contract_type} обязательны date и number.")
             if "cid" in self._data:
@@ -147,10 +148,6 @@ class ContractBuilder:
 
         if contract_type == ContractType.INTERMEDIARY.value:
             self._require("object", "Для посреднического договора обязателен object.")
-            self._require(
-                "isFundsAllocationToPrincipal",
-                "Для посреднического договора обязателен isFundsAllocationToPrincipal.",
-            )
 
         has_intermediary = "intermediary" in self._data
         if has_parent and has_intermediary:

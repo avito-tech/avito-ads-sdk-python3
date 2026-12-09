@@ -9,6 +9,61 @@
 в [официальном changelog API Авито Рекламы](https://www.avito.ru/developers/api-catalog/ads/changelog), ссылки на его записи
 есть в каждом релизе начиная с 1.4.0.
 
+## [1.7.1] — 2026-12-09
+
+Синхронизация с публичным swagger 1.7.1 (включает изменения 1.6.0, 1.6.1 и 1.7.0).
+
+Изменения API:
+
+- [2026-12-08](https://www.avito.ru/developers/api-catalog/ads/changelog#info/2026-12-08) — swagger 1.7.1, `campaignIDs`
+  в дереве сущностей необязателен;
+- [2026-11-26](https://www.avito.ru/developers/api-catalog/ads/changelog#info/2026-11-26) — swagger 1.6.1, единицы
+  баланса, пагинация, правила создания аккаунта, рекламодателя и договора;
+- [2026-11-25](https://www.avito.ru/developers/api-catalog/ads/changelog#info/2026-11-25) — swagger 1.6.0 (стратегия,
+  цели и посадочная в кампаниях, `bidding` в группах, `landing` и `kktuFieldValues` в креативах) и 1.7.0 (дерево
+  сущностей, права ключа).
+
+### Added
+- Дерево кампаний, групп и креативов: `account.get_entity_tree(campaign_ids=None)` в синхронном и асинхронном
+  клиентах → `EntityTree.campaigns` (`CampaignTreeNode` → `GroupTreeNode` → `CreativeTreeNode`, у каждого `id` и
+  `name`). Без ID или с пустым списком — дерево всех кампаний аккаунта (параметр `campaignIDs` не передаётся), со
+  списком — только эти кампании; ID передаются как есть.
+- Кампания: `campaign_strategy` (перечисление `CampaignStrategy`: `maxClicks`, `maxConversion`, `maxImpressions`,
+  `maxReach`), `goals` (`CampaignGoals`: `click_in` — типы действий на Авито, `click_out` — ID целей счётчика) и
+  `landing`; `goals` и `landing` — `None`, если их нет в ответе.
+- Группа: `bidding` (`GroupBidding`: `mode` — `GroupBiddingMode` `manual`/`autoBid`, `auto_bid_mode` —
+  `GroupAutoBidMode` `minBid`/`maxBid`, `price` — рубли с НДС с копейками, `Optional[float]`, у `minBid` — `None`).
+- Креатив: `landing` и `kktu_field_values` (`Dict[str, str]`: ID поля ККТУ → строка; `kktu_fields` остаётся).
+- Модель `Landing` (у кампании и креатива): `id`, `account_id`, `link`, `status`, `target_type` (перечисление
+  `LandingTargetType`: `external`, `item`, `user_profile`, `brands_profile`, `brandspace`), `counter_id`,
+  `resolved_url`, `inherits_parent_landing`.
+- Формат группы `GroupFormat.MEDIA_NATIVE` (`mediaNative`).
+- Query-параметры в транспорте: `Operation.params`, `request(..., params=None)`; список передаётся повтором параметра.
+- README: раздел «Права ключа» (метод SDK → право); право — в docstring каждого метода.
+
+Новые значения перечислений модели по-прежнему возвращают строкой как есть.
+
+### Changed
+- `child_accounts.create_nonpayer_child(short_name, is_self_advertising_enabled=True)`: флаг стал необязательным,
+  по умолчанию `True`, как в API. Вызовы с явным значением работают как раньше.
+- Описания методов: `AccessDeniedError` (403) — ключу не хватает права; баланс `balance`/`bonus_balance` — целые
+  рубли без копеек, точная сумма — в `*_kopeks`; `short_name` дочернего аккаунта — до 63 символов; форматы ИНН,
+  КПП и ОГРН рекламодателя; тестовые кампании, группы и креативы песочницы создаются асинхронно и могут появиться
+  позже.
+- `ContractBuilder`: `reporting_required()` и `funds_allocation_to_principal()` необязательны для всех типов
+  договоров. Не заданные флаги в тело не попадают, и API подставляет `false`; заданные явно передаются как есть.
+  Раньше `build()` без них бросал `ValidationError`.
+- Списки (`limit`, `page`, `filter` необязательны в API, `0` — значения по умолчанию) методов SDK не касаются:
+  SDK всегда передаёт `limit` и `page`.
+
+### Fixed
+- Фильтр договоров по заказчикам и исполнителям приводил к ответу 400: `ContractsFilter.clients()` и
+  `contractors()` отправляли массив ID, а API ждёт объект `ContractPartyFilter` (`ids`, `inns`, `roles`). Теперь
+  методы принимают `AdvertiserFilter`, словарь или список ID; список отправляется как `{"ids": [...]}`.
+
+### Deprecated
+- `Creative.origin_url` — используйте `Creative.link`; при чтении выдаётся `DeprecationWarning`.
+
 ## [1.5.1] — 2026-11-25
 
 Синхронизация с публичным swagger 1.5.1 (включает изменения 1.5.0).

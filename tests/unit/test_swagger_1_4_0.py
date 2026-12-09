@@ -217,7 +217,8 @@ def test_creative_new_fields_and_deprecated_legal_info():
     })
     assert [(f.key, f.value) for f in creative.kktu_fields] == [("kktu", "30.10.1")]
     assert creative.landing_id == 9
-    assert creative.origin_url == "https://example.com/?utm=1"
+    with pytest.warns(DeprecationWarning, match="Creative.link"):
+        assert creative.origin_url == "https://example.com/?utm=1"
     assert creative.preview_url == "https://example.com/preview"
     assert creative.user_id == 7
     with pytest.warns(DeprecationWarning, match="kktu_fields"):

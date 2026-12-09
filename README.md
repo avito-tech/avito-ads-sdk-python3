@@ -14,13 +14,13 @@ Python SDK для API **Авито Реклама** (Avito Ads API).
 
 ## Версия SDK и API
 
-Версия SDK = версия публичного API (swagger), под которую он собран. Текущая — **1.5.1**:
+Версия SDK = версия публичного API (swagger), под которую он собран. Текущая — **1.7.1**:
 
 ```python
 import avito_ads
 
-print(avito_ads.__version__)   # "1.5.1" — версия пакета
-print(avito_ads.API_VERSION)   # "1.5.1" — версия swagger (info.version в openapi.json)
+print(avito_ads.__version__)   # "1.7.1" — версия пакета
+print(avito_ads.API_VERSION)   # "1.7.1" — версия swagger (info.version в openapi.json)
 ```
 
 Спецификация лежит в корне репозитория (`openapi.json`); CI проверяет, что версия пакета,
@@ -146,7 +146,7 @@ config = config.with_async_client(httpx.AsyncClient(http2=True))
 
 ```python
 config = config.with_user_agent("my-app/1.0")
-print(config.effective_user_agent)   # my-app/1.0 avito-ads-sdk-python3/1.5.1
+print(config.effective_user_agent)   # my-app/1.0 avito-ads-sdk-python3/1.7.1
 ```
 
 Если в вашем значении метка `avito-ads-sdk-python3/` уже есть (без учёта регистра), второй раз она
@@ -185,7 +185,27 @@ account = client.account.get()
 print(account.short_name, "/ ИНН", account.inn)
 
 balance = client.account.get_balance()
+print(balance.balance_kopeks / 100, "₽")   # balance — целые рубли без копеек
 ```
+
+#### Дерево кампаний, групп и креативов
+
+`get_entity_tree()` возвращает ID и названия кампаний с вложенными группами и креативами. Без аргументов —
+всё дерево аккаунта, со списком ID — только эти кампании:
+
+```python
+tree = client.account.get_entity_tree()              # все кампании аккаунта
+tree = client.account.get_entity_tree([101, 102])    # только кампании 101 и 102
+
+for campaign in tree.campaigns:
+    for group in campaign.groups:
+        for creative in group.creatives:
+            print(campaign.name, "/", group.name, "/", creative.id, creative.name)
+```
+
+Пустой список ID равнозначен вызову без аргументов. Чужие и несуществующие ID API молча пропускает, порядок
+кампаний может не совпадать с порядком ID. Со списком передавайте до ~1000 ID за вызов: длинный URL API
+отклоняет ответом `414`.
 
 ### Дочерние аккаунты и переводы
 
@@ -193,8 +213,10 @@ balance = client.account.get_balance()
 for child in client.child_accounts.list():
     print(child.id, child.short_name)
 
-# Создать дочерний аккаунт-непокупатель
-created = client.child_accounts.create_nonpayer_child("ООО Дочка", True)
+# Создать дочерний аккаунт-неплательщик (название — до 63 символов).
+# is_self_advertising_enabled — разрешить рекламировать родительский аккаунт, по умолчанию True
+created = client.child_accounts.create_nonpayer_child("ООО Дочка")
+created = client.child_accounts.create_nonpayer_child("ООО Дочка 2", is_self_advertising_enabled=False)
 
 # Перевести средства / бонусы (сумма не менее 1)
 client.child_accounts.transfer_funds(account_id_to=987654321, amount=5000)
@@ -257,10 +279,19 @@ print("ID договора:", created.id)
 
 Доступны быстрые конструкторы `ContractBuilder.service()`, `ContractBuilder.intermediary_contract()` и `ContractBuilder.external("CID")`. Дополнительное соглашение создаётся вызовом `.parent_id(...)` (поле `intermediary` при этом передавать нельзя).
 
+`reporting_required()` и `funds_allocation_to_principal()` необязательны для всех типов договоров: если их не
+вызвать, поля не попадут в запрос и API подставит `false`.
+
 В `create()` можно передать и готовый словарь тела запроса — тогда клиентская валидация не выполняется.
 
 ```python
+from avito_ads import AdvertiserFilter, ContractsFilter
+
 contracts = client.contracts.list()
+
+# Договоры по заказчикам и исполнителям: фильтр рекламодателей или список ID
+f = ContractsFilter().clients([987654321]).contractors(AdvertiserFilter().inns(["7712345678"]))
+contracts = client.contracts.list(f)   # {"clients": {"ids": [987654321]}, "contractors": {"inns": [...]}}
 ```
 
 ### Кампании, группы, креативы
@@ -276,6 +307,29 @@ creatives = client.creatives.list()
 client.groups.change_budget(group_id=555, budget=100000)
 client.groups.change_price(group_id=555, price=25)
 ```
+
+#### Стратегия, цели и посадочная страница
+
+```python
+from avito_ads import CampaignStrategy, GroupBiddingMode
+
+for campaign in client.campaigns.iterate():
+    if campaign.campaign_strategy == CampaignStrategy.MAX_CONVERSION and campaign.goals:
+        print(campaign.id, campaign.goals.click_in, campaign.goals.click_out)  # действия на Авито / ID целей счётчика
+    if campaign.landing is not None:
+        print(campaign.landing.link, campaign.landing.target_type)
+
+for group in client.groups.iterate():
+    if group.bidding and group.bidding.mode == GroupBiddingMode.AUTO_BID:
+        print(group.id, group.bidding.auto_bid_mode, group.bidding.price)  # price — рубли с копейками, у minBid None
+
+for creative in client.creatives.iterate():
+    print(creative.link, creative.kktu_field_values)  # kktu_field_values: ID поля ККТУ -> строка
+```
+
+`goals`, `landing` и `bidding` — `None`, если их нет в ответе. Стратегия, `target_type`, режимы ставки
+возвращаются строкой как есть; известные значения — в `CampaignStrategy`, `LandingTargetType`,
+`GroupBiddingMode`, `GroupAutoBidMode`.
 
 #### Причины статуса
 
@@ -322,8 +376,8 @@ for group in client.groups.iterate():
 ```
 
 `Group.frequency_count`/`frequency_period` оставлены для совместимости (соответствуют первому
-правилу) и помечены устаревшими: при чтении выдаётся `DeprecationWarning`. Так же помечен
-`Creative.legal_info` — используйте `Creative.kktu_fields`.
+правилу) и помечены устаревшими: при чтении выдаётся `DeprecationWarning`. Так же помечены
+`Creative.legal_info` — используйте `Creative.kktu_fields` — и `Creative.origin_url` — используйте `Creative.link`.
 
 #### Конфликт при изменении группы (409)
 
@@ -381,6 +435,31 @@ client.users.set_role(user_id=42, role=UserRole.VIEWER)
 client.users.delete(user_id=42)
 ```
 
+## Права ключа
+
+Права выбираются в кабинете при создании или изменении API-ключа (**Аккаунт → API**), в запросе токена их
+передавать не нужно. Если у ключа нет нужного права, метод бросает `AccessDeniedError` (403). Окончание `.read`
+— действие **Чтение**, `.write` — **Редактирование**. Право `public` есть у любого действующего ключа.
+
+| Метод SDK | Право |
+|---|---|
+| `account.get()`, `account.get_entity_tree()` | `public` |
+| `account.get_balance()` | `billing.read` |
+| `account.create_sandbox_account()` | не проверяется (только песочница) |
+| `child_accounts.list()` | `account.read` |
+| `child_accounts.list_with_balances()` | `account.read` и `billing.read` |
+| `child_accounts.create_nonpayer_child()` | `account.write` |
+| `child_accounts.transfer_funds()`, `child_accounts.transfer_bonus()` | `billing.write` |
+| `advertisers.list()`, `advertisers.iterate()`, `contracts.list()`, `contracts.iterate()` | `advertiser.read` |
+| `advertisers.create()`, `contracts.create()` | `advertiser.write` |
+| `campaigns`, `groups`, `creatives`: `list()`, `iterate()` | `campaign.read` |
+| `groups.change_budget()`, `groups.change_price()` | `campaign.write` |
+| `statistics.campaign()`, `statistics.groups()`, `statistics.creatives()` | `stats.read` |
+| `users.list()` | `account.read` |
+| `users.add()`, `users.set_role()`, `users.delete()` | `account.write` |
+
+В асинхронном клиенте — те же методы и права.
+
 ## Постраничная выборка
 
 Методы `list()` возвращают `PaginatedResult` — по нему можно итерироваться и брать `len()`.
@@ -430,7 +509,7 @@ f = (
 campaigns = client.campaigns.list(f)
 ```
 
-Значения `statuses` передаются в API без проверки на клиенте — доступны все статусы swagger 1.5.1,
+Значения `statuses` передаются в API без проверки на клиенте — доступны все статусы swagger 1.7.1,
 включая `will_launch_soon`, `partially_active`, `will_stop_soon`, `pausing`, `unpausing`.
 
 Пустой фильтр корректно сериализуется в JSON-объект `{}`, как того требует API.
@@ -443,7 +522,7 @@ campaigns = client.campaigns.list(f)
 |---|---|
 | 400 | `BadRequestError` |
 | 401 | `AuthenticationError` |
-| 403 | `AccessDeniedError` |
+| 403 | `AccessDeniedError` (у ключа нет права на метод — см. «Права ключа», или аккаунту недоступен API) |
 | 404 | `NotFoundError` |
 | 409 | `ConflictError` (конфликт версий группы в `change_budget`/`change_price`) |
 | 429 | `RateLimitError` (атрибут `retry_after`) |
@@ -570,6 +649,9 @@ with Client(config) as client:
 
 Ответ `207` считается успехом: аккаунт создан, а что не подготовилось — в `created.warnings`
 (пустой список — аккаунт подготовлен полностью).
+
+Тестовые кампании, группы и креативы API создаёт асинхронно, после подготовки договора оферты: успешный ответ
+подтверждает только создание аккаунта, сущности могут появиться позже или не создаться при ошибке.
 
 ## Разработка и тестирование
 

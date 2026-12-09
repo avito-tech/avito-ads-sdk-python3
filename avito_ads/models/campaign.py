@@ -5,16 +5,32 @@ from __future__ import annotations
 from typing import List, Optional
 
 from .base import Model
+from .landing import Landing
+
+
+class CampaignGoals(Model):
+    """Сохранённые цели кампании (``goals``)."""
+
+    @property
+    def click_in(self) -> List[str]:
+        """Типы целевых действий на Авито (``clickIn``); ``[]`` — не заданы."""
+        return self._str_list("clickIn")
+
+    @property
+    def click_out(self) -> List[int]:
+        """ID целей счётчика (``clickOut``); ``[]`` — не заданы."""
+        return self._int_list("clickOut")
 
 
 class Campaign(Model):
     """Рекламная кампания.
 
-    Значения ``status``, ``budget_frequency``, ``status_reasons`` и
-    ``top_status_reason`` возвращаются строками как есть: новые значения,
-    добавленные в API, не вызывают ошибку. Известные значения — в
-    :class:`~avito_ads.enums.CampaignStatus` и
-    :class:`~avito_ads.enums.CampaignBudgetFrequency`.
+    Значения ``status``, ``budget_frequency``, ``campaign_strategy``,
+    ``status_reasons`` и ``top_status_reason`` возвращаются строками как есть:
+    новые значения, добавленные в API, не вызывают ошибку. Известные значения — в
+    :class:`~avito_ads.enums.CampaignStatus`,
+    :class:`~avito_ads.enums.CampaignBudgetFrequency` и
+    :class:`~avito_ads.enums.CampaignStrategy`.
     """
 
     @property
@@ -65,6 +81,24 @@ class Campaign(Model):
         См. :class:`~avito_ads.enums.CampaignBudgetFrequency`.
         """
         return self._str("budgetFrequency")
+
+    @property
+    def campaign_strategy(self) -> Optional[str]:
+        """Стратегия кампании: ``maxClicks``, ``maxConversion``, ``maxImpressions``, ``maxReach``.
+
+        См. :class:`~avito_ads.enums.CampaignStrategy`.
+        """
+        return self._str("campaignStrategy")
+
+    @property
+    def goals(self) -> Optional[CampaignGoals]:
+        """Сохранённые цели кампании; ``None`` — цели не заданы."""
+        return self._model("goals", CampaignGoals)
+
+    @property
+    def landing(self) -> Optional[Landing]:
+        """Посадочная страница кампании; ``None`` — нет в ответе."""
+        return self._model("landing", Landing)
 
     @property
     def payment_model(self) -> Optional[str]:

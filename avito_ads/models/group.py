@@ -26,6 +26,31 @@ class FrequencyRule(Model):
         return self._str("period")
 
 
+class GroupBidding(Model):
+    """Сохранённая настройка ставки группы (``bidding``)."""
+
+    @property
+    def mode(self) -> Optional[str]:
+        """Режим ставки: ``manual`` или ``autoBid`` (:class:`~avito_ads.enums.GroupBiddingMode`)."""
+        return self._str("mode")
+
+    @property
+    def auto_bid_mode(self) -> Optional[str]:
+        """Режим автоставки: ``minBid`` или ``maxBid`` (:class:`~avito_ads.enums.GroupAutoBidMode`).
+
+        ``None`` — не автоставка.
+        """
+        return self._str("autoBidMode")
+
+    @property
+    def price(self) -> Optional[float]:
+        """Ставка или верхняя граница в рублях с НДС, с копейками (``12.5``).
+
+        ``None`` — значения нет (у ``minBid`` его нет); не подменяйте ``None`` нулём.
+        """
+        return self._float("price")
+
+
 class Group(Model):
     """Группа объявлений.
 
@@ -102,6 +127,11 @@ class Group(Model):
     def price_kopeks(self) -> Optional[int]:
         """Цена в копейках с НДС (``priceKopeks``)."""
         return self._int("priceKopeks")
+
+    @property
+    def bidding(self) -> Optional[GroupBidding]:
+        """Сохранённая настройка ставки; ``None`` — нет в ответе."""
+        return self._model("bidding", GroupBidding)
 
     @property
     def price_control(self) -> Optional[str]:

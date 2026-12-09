@@ -70,15 +70,6 @@
         ],
         "type": "object"
       },
-      "ActivityScheduleDay": {
-        "description": "Активные часы в сутках",
-        "items": {
-          "maximum": 23,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "type": "array"
-      },
       "ActivityScheduleHours": {
         "description": "Расписание активности на день по часам (0-23)",
         "items": {
@@ -174,16 +165,6 @@
         ],
         "type": "string"
       },
-      "BannerFormat": {
-        "description": "Формат баннера",
-        "enum": [
-          "standard",
-          "premium",
-          "root",
-          "seller_profile"
-        ],
-        "type": "string"
-      },
       "BudgetFrequency": {
         "description": "Частота расходования бюджета",
         "enum": [
@@ -220,6 +201,9 @@
             "nullable": true,
             "type": "integer"
           },
+          "campaignStrategy": {
+            "$ref": "#/components/schemas/CampaignStrategyV1"
+          },
           "campaignType": {
             "$ref": "#/components/schemas/CampaignType"
           },
@@ -236,9 +220,15 @@
             "nullable": true,
             "type": "string"
           },
+          "goals": {
+            "$ref": "#/components/schemas/CampaignReadGoals"
+          },
           "id": {
             "description": "ID кампании",
             "type": "integer"
+          },
+          "landing": {
+            "$ref": "#/components/schemas/NullableLanding"
           },
           "managerID": {
             "description": "ID менеджера, ответственного за кампанию (userID)",
@@ -295,34 +285,27 @@
         ],
         "type": "string"
       },
-      "CampaignFieldName": {
-        "description": "Название поля кампании",
-        "enum": [
-          "name",
-          "advertiserID",
-          "contractID",
-          "additionalAgreementID",
-          "performanceAdditionalAgreementID",
-          "managerID",
-          "campaignType",
-          "paymentModel"
+      "CampaignEntityTreeNode": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupEntityTreeNode"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
-        "type": "string"
-      },
-      "CampaignGoalType": {
-        "description": "Цель кампании",
-        "enum": [
-          "performance",
-          "reach"
-        ],
-        "type": "string"
-      },
-      "CampaignLandingType": {
-        "description": "Тип посадочной страницы кампании",
-        "enum": [
-          "external"
-        ],
-        "type": "string"
+        "type": "object"
       },
       "CampaignPaymentModel": {
         "description": "Модель оплаты кампании",
@@ -331,6 +314,26 @@
           "CPC"
         ],
         "type": "string"
+      },
+      "CampaignReadGoals": {
+        "description": "Сохранённые цели кампании. clickIn содержит типы действий на Авито, clickOut — ID целей счётчика. Объект может отсутствовать, если цели не заданы.",
+        "nullable": true,
+        "properties": {
+          "clickIn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "clickOut": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
       },
       "CampaignStatistic": {
         "description": "Статистика кампании",
@@ -390,11 +393,12 @@
         ],
         "type": "string"
       },
-      "CampaignStrategy": {
-        "description": "Стратегия кампании",
+      "CampaignStrategyV1": {
         "enum": [
-          "maxclicks",
-          "maxviews"
+          "maxClicks",
+          "maxConversion",
+          "maxImpressions",
+          "maxReach"
         ],
         "type": "string"
       },
@@ -619,6 +623,37 @@
         },
         "type": "object"
       },
+      "ContractPartyFilter": {
+        "description": "Фильтр по рекламодателям/посредникам",
+        "nullable": true,
+        "properties": {
+          "ids": {
+            "description": "Список ID рекламодателей",
+            "items": {
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "inns": {
+            "description": "Список ИНН рекламодателей",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "roles": {
+            "description": "Список ролей рекламодателей",
+            "items": {
+              "$ref": "#/components/schemas/LegalRole"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ContractSubject": {
         "description": "Предмет договора",
         "enum": [
@@ -642,10 +677,10 @@
       "ContractsFilter": {
         "properties": {
           "clients": {
-            "$ref": "#/components/schemas/AdvertiserFilter"
+            "$ref": "#/components/schemas/ContractPartyFilter"
           },
           "contractors": {
-            "$ref": "#/components/schemas/AdvertiserFilter"
+            "$ref": "#/components/schemas/ContractPartyFilter"
           },
           "ids": {
             "description": "Список ID договоров",
@@ -737,50 +772,6 @@
         },
         "type": "object"
       },
-      "CreateCampaignPaymentModel": {
-        "description": "Модель оплаты кампании для создания",
-        "enum": [
-          "cpc",
-          "cpm"
-        ],
-        "type": "string"
-      },
-      "CreateCampaignType": {
-        "description": "Тип кампании для создания",
-        "enum": [
-          "textimg",
-          "html",
-          "video"
-        ],
-        "type": "string"
-      },
-      "CreateGroupActivitySchedule": {
-        "description": "Кастомное расписание активности",
-        "properties": {
-          "friday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          },
-          "monday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          },
-          "saturday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          },
-          "sunday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          },
-          "thursday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          },
-          "tuesday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          },
-          "wednesday": {
-            "$ref": "#/components/schemas/ActivityScheduleDay"
-          }
-        },
-        "type": "object"
-      },
       "Creative": {
         "properties": {
           "accountID": {
@@ -816,12 +807,18 @@
             "description": "ID креатива",
             "type": "integer"
           },
+          "kktuFieldValues": {
+            "$ref": "#/components/schemas/KktuFieldValues"
+          },
           "kktuFields": {
             "description": "Заполненное поле динамической формы ККТУ",
             "items": {
               "$ref": "#/components/schemas/KKTUFieldValue"
             },
             "type": "array"
+          },
+          "landing": {
+            "$ref": "#/components/schemas/NullableLanding"
           },
           "landingID": {
             "description": "ID посадочной страницы",
@@ -844,7 +841,8 @@
             "type": "string"
           },
           "originUrl": {
-            "description": "Оригинальная ссылка для аналитики",
+            "deprecated": true,
+            "description": "Устаревшее поле. Используйте link для получения ссылки креатива",
             "nullable": true,
             "type": "string"
           },
@@ -878,6 +876,22 @@
         "required": [
           "statusReasons",
           "topStatusReason"
+        ],
+        "type": "object"
+      },
+      "CreativeEntityTreeNode": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -1080,112 +1094,7 @@
         },
         "type": "object"
       },
-      "DetailedError": {
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "errors": {
-            "$ref": "#/components/schemas/DetailedErrors"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message",
-          "code"
-        ],
-        "type": "object"
-      },
-      "DetailedErrorItem": {
-        "properties": {
-          "id": {
-            "description": "ID сущности",
-            "format": "int64",
-            "type": "integer"
-          },
-          "message": {
-            "description": "Описание ошибки",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "message"
-        ],
-        "type": "object"
-      },
-      "DetailedErrors": {
-        "description": "Ошибки по ID сущности",
-        "items": {
-          "$ref": "#/components/schemas/DetailedErrorItem"
-        },
-        "type": "array"
-      },
-      "Disclaimer": {
-        "properties": {
-          "inputs": {
-            "items": {
-              "$ref": "#/components/schemas/DisclaimerInput"
-            },
-            "type": "array"
-          },
-          "key": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "title",
-          "inputs"
-        ],
-        "type": "object"
-      },
-      "DisclaimerInput": {
-        "properties": {
-          "description": {
-            "type": "string"
-          },
-          "key": {
-            "type": "string"
-          },
-          "valueType": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "description",
-          "valueType"
-        ],
-        "type": "object"
-      },
       "EmptyResponse": {
-        "type": "object"
-      },
-      "EnumObject": {
-        "properties": {
-          "children": {
-            "items": {
-              "$ref": "#/components/schemas/EnumObject"
-            },
-            "type": "array"
-          },
-          "name": {
-            "type": "string"
-          },
-          "value": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "value"
-        ],
         "type": "object"
       },
       "Error": {
@@ -1277,6 +1186,9 @@
           },
           "audienceType": {
             "$ref": "#/components/schemas/AudienceType"
+          },
+          "bidding": {
+            "$ref": "#/components/schemas/GroupReadBidding"
           },
           "budget": {
             "description": "Бюджет группы в рублях с НДС",
@@ -1459,6 +1371,42 @@
         ],
         "type": "object"
       },
+      "GroupAutoBidMode": {
+        "enum": [
+          "minBid",
+          "maxBid"
+        ],
+        "type": "string"
+      },
+      "GroupBiddingMode": {
+        "enum": [
+          "manual",
+          "autoBid"
+        ],
+        "type": "string"
+      },
+      "GroupEntityTreeNode": {
+        "properties": {
+          "creatives": {
+            "items": {
+              "$ref": "#/components/schemas/CreativeEntityTreeNode"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "GroupFormat": {
         "description": "Формат группы объявлений",
         "enum": [
@@ -1467,6 +1415,7 @@
           "mediaPremium",
           "media",
           "native",
+          "mediaNative",
           "htmlPremium",
           "html",
           "video"
@@ -1481,87 +1430,24 @@
         ],
         "type": "string"
       },
-      "GroupReferenceData": {
+      "GroupReadBidding": {
+        "additionalProperties": false,
+        "nullable": true,
         "properties": {
-          "bannerFormat": {
-            "items": {
-              "$ref": "#/components/schemas/EnumObject"
-            },
-            "type": "array"
+          "autoBidMode": {
+            "$ref": "#/components/schemas/GroupAutoBidMode"
           },
-          "budgetThresholds": {
-            "items": {
-              "$ref": "#/components/schemas/ThresholdItem"
-            },
-            "type": "array"
+          "mode": {
+            "$ref": "#/components/schemas/GroupBiddingMode"
           },
-          "priceThresholds": {
-            "items": {
-              "$ref": "#/components/schemas/ThresholdItem"
-            },
-            "type": "array"
-          },
-          "targetingAgeIDs": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
-          },
-          "targetingAudienceIDs": {
-            "items": {
-              "$ref": "#/components/schemas/StringIdNameObject"
-            },
-            "type": "array"
-          },
-          "targetingFamilyStatusIDs": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
-          },
-          "targetingGenderIDs": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
-          },
-          "targetingIncomeIDs": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
-          },
-          "targetingInterestIDs": {
-            "items": {
-              "$ref": "#/components/schemas/EnumObject"
-            },
-            "type": "array"
-          },
-          "targetingLocationIDs": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
-          },
-          "targetingParentStatusIDs": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
+          "price": {
+            "description": "Сохранённая ставка или верхняя граница в рублях с НДС, с копеечной точностью. Для minBid отсутствует.",
+            "nullable": true,
+            "type": "number"
           }
         },
         "required": [
-          "bannerFormat",
-          "priceThresholds",
-          "budgetThresholds",
-          "targetingLocationIDs",
-          "targetingInterestIDs",
-          "targetingAgeIDs",
-          "targetingGenderIDs",
-          "targetingIncomeIDs",
-          "targetingAudienceIDs",
-          "targetingFamilyStatusIDs",
-          "targetingParentStatusIDs"
+          "mode"
         ],
         "type": "object"
       },
@@ -1677,27 +1563,6 @@
         ],
         "type": "string"
       },
-      "IdNameObject": {
-        "properties": {
-          "children": {
-            "items": {
-              "$ref": "#/components/schemas/IdNameObject"
-            },
-            "type": "array"
-          },
-          "id": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "type": "object"
-      },
       "KKTUFieldValue": {
         "properties": {
           "key": {
@@ -1715,31 +1580,12 @@
         ],
         "type": "object"
       },
-      "KktuItem": {
-        "properties": {
-          "category": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "level": {
-            "type": "integer"
-          },
-          "subCategory": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          }
+      "KktuFieldValues": {
+        "additionalProperties": {
+          "type": "string"
         },
-        "required": [
-          "code",
-          "title",
-          "level",
-          "subCategory",
-          "category"
-        ],
+        "description": "Сохранённые значения полей ККТУ: ключ — идентификатор поля, значение — строка. Сохраняет пустые строки и CSV документов. Не содержит сформированную юридическую информацию ULInfo и поля типа info. Поле kktuFields сохраняет прежнее представление.",
+        "nullable": true,
         "type": "object"
       },
       "LegalInfo": {
@@ -1785,18 +1631,62 @@
         ],
         "type": "string"
       },
-      "ObjectSize": {
+      "NullableLanding": {
+        "additionalProperties": false,
+        "nullable": true,
         "properties": {
-          "height": {
+          "accountId": {
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true,
             "type": "integer"
           },
-          "width": {
+          "counterId": {
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true,
+            "readOnly": true,
             "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 1,
+            "readOnly": true,
+            "type": "integer"
+          },
+          "inheritsParentLanding": {
+            "description": "Признак наследования страницы кампании. При false поле может отсутствовать.",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "link": {
+            "description": "Готовая актуальная ссылка для перехода на посадочную страницу",
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "resolvedUrl": {
+            "format": "uri",
+            "nullable": true,
+            "readOnly": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "Статус посадочной страницы.",
+            "readOnly": true,
+            "type": "string"
+          },
+          "targetType": {
+            "description": "Тип цели посадочной страницы (external, item, user_profile, brands_profile или brandspace).",
+            "readOnly": true,
+            "type": "string"
           }
         },
         "required": [
-          "width",
-          "height"
+          "link",
+          "id",
+          "accountId",
+          "status"
         ],
         "type": "object"
       },
@@ -1805,23 +1695,6 @@
         "enum": [
           "asap",
           "even"
-        ],
-        "type": "string"
-      },
-      "PeriodTimezone": {
-        "description": "Таймзона периода показов",
-        "enum": [
-          "Europe/Kaliningrad",
-          "Europe/Moscow",
-          "Europe/Samara",
-          "Asia/Yekaterinburg",
-          "Asia/Omsk",
-          "Asia/Krasnoyarsk",
-          "Asia/Irkutsk",
-          "Asia/Yakutsk",
-          "Asia/Vladivostok",
-          "Asia/Magadan",
-          "Asia/Kamchatka"
         ],
         "type": "string"
       },
@@ -1996,109 +1869,6 @@
         },
         "type": "array"
       },
-      "StringIdNameObject": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "type": "object"
-      },
-      "TemplateData": {
-        "properties": {
-          "fields": {
-            "items": {
-              "$ref": "#/components/schemas/TemplateField"
-            },
-            "type": "array"
-          },
-          "isOptional": {
-            "type": "boolean"
-          },
-          "logoRatio": {
-            "items": {
-              "$ref": "#/components/schemas/ObjectSize"
-            },
-            "type": "array"
-          },
-          "mediaRatio": {
-            "$ref": "#/components/schemas/ObjectSize"
-          },
-          "platforms": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "templateID": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "templateID",
-          "platforms",
-          "mediaRatio",
-          "logoRatio",
-          "fields",
-          "isOptional"
-        ],
-        "type": "object"
-      },
-      "TemplateField": {
-        "properties": {
-          "canOverride": {
-            "nullable": true,
-            "type": "boolean"
-          },
-          "defaultValue": {
-            "nullable": true,
-            "type": "string"
-          },
-          "fieldType": {
-            "type": "string"
-          },
-          "isRequired": {
-            "nullable": true,
-            "type": "boolean"
-          },
-          "key": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "fieldType",
-          "key"
-        ],
-        "type": "object"
-      },
-      "ThresholdItem": {
-        "properties": {
-          "groupFormat": {
-            "$ref": "#/components/schemas/GroupFormat"
-          },
-          "value": {
-            "description": "Минимальное значение в рублях",
-            "type": "integer"
-          },
-          "valueKopeks": {
-            "description": "Минимальное значение в копейках",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "groupFormat",
-          "value",
-          "valueKopeks"
-        ],
-        "type": "object"
-      },
       "TopStatusReason": {
         "description": "Главная причина текущего статуса, определённая API. Если главная причина не определена, возвращается пустая строка, даже если statusReasons не пуст. Возможны новые коды причин.",
         "example": "insufficient_funds",
@@ -2175,124 +1945,6 @@
         },
         "required": [
           "price"
-        ],
-        "type": "object"
-      },
-      "V1CopyCampaignGroup": {
-        "description": "Группа и список креативов для копирования",
-        "properties": {
-          "creativeIDs": {
-            "description": "Список ID копируемых креативов. Если не передано или передано пустым списком, копируется только группа",
-            "items": {
-              "minimum": 1,
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "groupID": {
-            "description": "ID копируемой группы",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "groupID"
-        ],
-        "type": "object"
-      },
-      "V1CopyCampaignIn": {
-        "description": "Payload копирования кампании аккаунта",
-        "properties": {
-          "campaignID": {
-            "description": "ID копируемой кампании",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "groups": {
-            "description": "Группы и креативы, которые нужно скопировать вместе с кампанией. Если не передано или передано пустым списком, копируется только кампания",
-            "items": {
-              "$ref": "#/components/schemas/V1CopyCampaignGroup"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignID"
-        ],
-        "type": "object"
-      },
-      "V1CopyCampaignOut": {
-        "properties": {
-          "campaignID": {
-            "description": "ID новой кампании",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "campaignID"
-        ],
-        "type": "object"
-      },
-      "V1CopyCreativeIn": {
-        "description": "Payload копирования креатива аккаунта",
-        "properties": {
-          "creativeID": {
-            "description": "ID копируемого креатива",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "creativeID"
-        ],
-        "type": "object"
-      },
-      "V1CopyCreativeOut": {
-        "properties": {
-          "creativeID": {
-            "description": "ID нового креатива",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "creativeID"
-        ],
-        "type": "object"
-      },
-      "V1CopyGroupIn": {
-        "description": "Payload копирования группы аккаунта",
-        "properties": {
-          "creativeIDs": {
-            "description": "Список ID креативов, которые нужно скопировать вместе с группой. Если не передано или передано пустым списком, копируется только группа",
-            "items": {
-              "minimum": 1,
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "groupID": {
-            "description": "ID копируемой группы",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "groupID"
-        ],
-        "type": "object"
-      },
-      "V1CopyGroupOut": {
-        "properties": {
-          "newGroupID": {
-            "description": "ID новой группы",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "newGroupID"
         ],
         "type": "object"
       },
@@ -2383,6 +2035,70 @@
       },
       "V1CreateAdvertiserIn": {
         "description": "Payload создания рекламодателя",
+        "example": {
+          "actualAddress": "string",
+          "inn": "7700000000",
+          "kpp": "770001001",
+          "legalAddress": "string",
+          "legalRole": "rd",
+          "legalType": "ul",
+          "longName": "string",
+          "ogrn": "1027700000000",
+          "shortName": "string"
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "inn": {
+                "pattern": "^[0-9]{10}$"
+              },
+              "kpp": {
+                "pattern": "^[0-9]{9}$",
+                "type": "string"
+              },
+              "legalType": {
+                "enum": [
+                  "ul"
+                ]
+              },
+              "ogrn": {
+                "pattern": "^[0-9]{13}$"
+              }
+            },
+            "required": [
+              "legalType",
+              "kpp"
+            ],
+            "title": "Юридическое лицо (ul)"
+          },
+          {
+            "properties": {
+              "inn": {
+                "pattern": "^[0-9]{12}$"
+              },
+              "kpp": {
+                "enum": [
+                  "",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "legalType": {
+                "enum": [
+                  "ip"
+                ]
+              },
+              "ogrn": {
+                "pattern": "^[0-9]{15}$"
+              }
+            },
+            "required": [
+              "legalType"
+            ],
+            "title": "Индивидуальный предприниматель (ip)"
+          }
+        ],
         "properties": {
           "actualAddress": {
             "description": "Фактический адрес. Если не передан, используется legalAddress. Пример корректного адреса: 127015, г. Москва, ул. Лесная, д. 7",
@@ -2390,11 +2106,11 @@
             "type": "string"
           },
           "inn": {
-            "description": "ИНН организации",
+            "description": "ИНН юридического лица (10 цифр) или ИП (12 цифр).",
             "type": "string"
           },
           "kpp": {
-            "description": "КПП организации",
+            "description": "КПП из 9 цифр обязателен для юридического лица. Для ИП поле можно опустить или передать пустым.",
             "nullable": true,
             "type": "string"
           },
@@ -2413,7 +2129,7 @@
             "type": "string"
           },
           "ogrn": {
-            "description": "ОГРН или ОГРНИП",
+            "description": "ОГРН юридического лица (13 цифр) или ОГРНИП (15 цифр).",
             "type": "string"
           },
           "shortName": {
@@ -2443,90 +2159,147 @@
         ],
         "type": "object"
       },
-      "V1CreateCampaignIn": {
-        "description": "Payload запроса на создание кампании",
-        "properties": {
-          "additionalAgreementID": {
-            "description": "ID дополнительного соглашения",
-            "nullable": true,
-            "type": "integer"
-          },
-          "advertiserID": {
-            "description": "ID рекламодателя. Может быть null, если для аккаунта включен флаг sSelfAdvertisingEnabled=true (используется 1 кейс)",
-            "nullable": true,
-            "type": "integer"
-          },
-          "campaignGoals": {
-            "description": "Цели кампании. Пока поддерживается только пустой массив",
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 0,
-            "type": "array"
-          },
-          "campaignStrategy": {
-            "$ref": "#/components/schemas/CampaignStrategy"
-          },
-          "campaignType": {
-            "$ref": "#/components/schemas/CreateCampaignType"
-          },
-          "contractID": {
-            "description": "ID договора. Может быть null, если advertiserID=null. Если advertiserID задан, поле обязательно и принимает контракт 2 или 3 кейса",
-            "nullable": true,
-            "type": "integer"
-          },
-          "goalType": {
-            "$ref": "#/components/schemas/CampaignGoalType"
-          },
-          "landingPage": {
-            "description": "Посадочная страница. Пока поле не сохраняется",
-            "nullable": true,
-            "type": "string"
-          },
-          "landingType": {
-            "$ref": "#/components/schemas/CampaignLandingType"
-          },
-          "managerID": {
-            "description": "ID менеджера, ответственного за кампанию (userID)",
-            "type": "integer"
-          },
-          "name": {
-            "description": "Название кампании. Максимум 99 кодовых точек Unicode.",
-            "maxLength": 99,
-            "type": "string"
-          },
-          "paymentModel": {
-            "$ref": "#/components/schemas/CreateCampaignPaymentModel"
-          }
-        },
-        "required": [
-          "name",
-          "goalType",
-          "campaignType",
-          "paymentModel",
-          "campaignStrategy",
-          "campaignGoals",
-          "managerID",
-          "landingType"
-        ],
-        "type": "object"
-      },
-      "V1CreateCampaignOut": {
-        "properties": {
-          "id": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
       "V1CreateContractIn": {
-        "description": "Payload запроса на создание договора.\nБазово обязательны `description`, `advertiserId`, `type`.\nДля `type = service` дополнительно передаются `subject`, `isReportingRequired`, `date`, `number`; `cid` не передаётся.\nДля `type = intermediary` дополнительно передаются `subject`, `object`, `isReportingRequired`, `isFundsAllocationToPrincipal`, `date`, `number`; `cid` не передаётся.\nДля `type = external` передаётся `cid`; `parentId` не передаётся.\nДополнительное соглашение создаётся через `parentId` к родительскому договору, без отдельного `type = additional`.\nЕсли `parentId` задан, `intermediary` не передаётся; если `parentId` не задан, `intermediary` обязателен.\n",
+        "anyOf": [
+          {
+            "properties": {
+              "intermediary": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              },
+              "parentId": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "parentId"
+            ]
+          },
+          {
+            "properties": {
+              "intermediary": {
+                "type": "object"
+              },
+              "parentId": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "intermediary"
+            ]
+          }
+        ],
+        "description": "Для договора без parentId передайте intermediary. Для дополнительного соглашения передайте parentId и опустите intermediary. Для service нужны date и subject, для intermediary также object. При отсутствии isReportingRequired или isFundsAllocationToPrincipal сервис передаёт false. Для external требуется cid, поля parentId, number, subject и object не передаются.",
+        "oneOf": [
+          {
+            "properties": {
+              "cid": {
+                "type": "string"
+              },
+              "number": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "object": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "parentId": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "integer"
+              },
+              "subject": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "external"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cid"
+            ],
+            "title": "Внешний договор (external)"
+          },
+          {
+            "properties": {
+              "cid": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "date": {
+                "format": "date",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "service"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "date",
+              "subject"
+            ],
+            "title": "Договор оказания услуг (service)"
+          },
+          {
+            "properties": {
+              "cid": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "date": {
+                "format": "date",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "intermediary"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "date",
+              "subject",
+              "object"
+            ],
+            "title": "Посреднический договор (intermediary)"
+          }
+        ],
         "properties": {
           "advertiserId": {
-            "description": "Id рекламодателя. Указываем только рекламодателей которые не являются аккаунтом. Если рекламодатель и аккаунт одно и тоже ЮЛ, договор создавать не надо",
+            "description": "ID рекламодателя. Указываем только рекламодателей, которые не являются аккаунтом. Если рекламодатель и аккаунт одно и то же ЮЛ, договор создавать не надо",
             "type": "integer"
           },
           "cid": {
@@ -2547,15 +2320,17 @@
             "$ref": "#/components/schemas/CreteIntermediaryIn"
           },
           "isFundsAllocationToPrincipal": {
+            "default": false,
             "description": "Денежные средства на размещение рекламы идут в сторону принципала",
             "type": "boolean"
           },
           "isReportingRequired": {
+            "default": false,
             "description": "На исполнителе лежит обязанность отчитываться по креативам",
             "type": "boolean"
           },
           "number": {
-            "description": "Номер договора. Можно не передавать только для type = external.",
+            "description": "Номер договора или дополнительного соглашения. Для внешнего договора не передаётся.",
             "nullable": true,
             "type": "string"
           },
@@ -2592,175 +2367,27 @@
         ],
         "type": "object"
       },
-      "V1CreateGroupIn": {
-        "description": "Payload запроса на создание группы",
-        "properties": {
-          "activitySchedule": {
-            "$ref": "#/components/schemas/CreateGroupActivitySchedule"
-          },
-          "bannerFormat": {
-            "$ref": "#/components/schemas/BannerFormat"
-          },
-          "budget": {
-            "description": "Бюджет группы в рублях с НДС",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "budgetFrequency": {
-            "$ref": "#/components/schemas/BudgetFrequency"
-          },
-          "campaignID": {
-            "description": "ID кампании",
-            "type": "integer"
-          },
-          "frequencyRules": {
-            "description": "Правила ограничения частоты показов. Если поле отсутствует, передано null или передан пустой массив, ограничение не применяется.",
-            "items": {
-              "$ref": "#/components/schemas/FrequencyRule"
-            },
-            "maxItems": 2,
-            "type": "array"
-          },
-          "name": {
-            "description": "Название группы. Максимум 99 кодовых точек Unicode.",
-            "maxLength": 99,
-            "minLength": 1,
-            "type": "string"
-          },
-          "pace": {
-            "$ref": "#/components/schemas/Paces"
-          },
-          "periodEndAt": {
-            "description": "Окончание периода показов в формате RFC3339, например 2026-12-31T23:59:59+03:00",
-            "format": "date-time",
-            "nullable": true,
-            "type": "string"
-          },
-          "periodStartAt": {
-            "description": "Начало периода показов в формате RFC3339, например 2026-07-01T10:00:00+03:00",
-            "format": "date-time",
-            "nullable": true,
-            "type": "string"
-          },
-          "periodTimezone": {
-            "$ref": "#/components/schemas/PeriodTimezone"
-          },
-          "price": {
-            "description": "Ставка в рублях с НДС",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "priceControl": {
-            "$ref": "#/components/schemas/GroupPriceControl"
-          },
-          "scheduleType": {
-            "$ref": "#/components/schemas/ScheduleType"
-          },
-          "startASAP": {
-            "description": "Запускать как можно скорее",
-            "type": "boolean"
-          },
-          "targetingAgeIDs": {
-            "description": "ID возрастных сегментов",
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "targetingFamilyStatusIDs": {
-            "description": "ID family status сегментов",
-            "items": {
-              "type": "integer"
-            },
-            "nullable": true,
-            "type": "array"
-          },
-          "targetingGenderIDs": {
-            "description": "ID пола",
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "targetingIncomeIDs": {
-            "description": "ID доходных сегментов",
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "targetingInterestIDs": {
-            "description": "ID интересов",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "targetingLocationIDs": {
-            "description": "ID локаций",
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
-          },
-          "targetingParentStatusIDs": {
-            "description": "ID parent status сегментов",
-            "items": {
-              "type": "integer"
-            },
-            "nullable": true,
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignID",
-          "name",
-          "budget",
-          "budgetFrequency",
-          "price",
-          "priceControl",
-          "pace",
-          "frequencyRules",
-          "scheduleType",
-          "periodTimezone",
-          "startASAP",
-          "bannerFormat",
-          "targetingLocationIDs",
-          "targetingInterestIDs",
-          "targetingGenderIDs",
-          "targetingAgeIDs",
-          "targetingIncomeIDs"
-        ],
-        "type": "object"
-      },
-      "V1CreateGroupOut": {
-        "properties": {
-          "id": {
-            "description": "ID созданной группы",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
       "V1CreateNonPayerAccountIn": {
         "description": "Payload создания аккаунта",
+        "example": {
+          "isSelfAdvertisingEnabled": true,
+          "shortName": "string"
+        },
         "properties": {
           "isSelfAdvertisingEnabled": {
-            "description": "Флаг разрешающий рекламировать родительский аккаунт. Если вам надо рекламировать нового рекламодателя без возможности рекламировать родителя, выставлять - false",
+            "default": true,
+            "description": "Разрешает рекламировать родительский аккаунт. При отсутствии поля или null используется true.",
             "nullable": true,
             "type": "boolean"
           },
           "shortName": {
             "description": "Краткое название дочернего аккаунта, меньше 64 символов",
+            "maxLength": 63,
             "type": "string"
           }
         },
         "required": [
-          "shortName",
-          "isSelfAdvertisingEnabled"
+          "shortName"
         ],
         "type": "object"
       },
@@ -2783,73 +2410,28 @@
         ],
         "type": "object"
       },
-      "V1DeleteCampaignsIn": {
-        "description": "Payload удаления кампаний аккаунта",
-        "properties": {
-          "campaignIDs": {
-            "description": "Список ID кампаний",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignIDs"
-        ],
-        "type": "object"
-      },
-      "V1DeleteCreativesIn": {
-        "description": "Payload удаления креативов аккаунта",
-        "properties": {
-          "creativeIDs": {
-            "description": "Список ID креативов",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "creativeIDs"
-        ],
-        "type": "object"
-      },
-      "V1DeleteGroupsIn": {
-        "description": "Payload удаления групп аккаунта",
-        "properties": {
-          "groupIDs": {
-            "description": "Список ID групп",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "groupIDs"
-        ],
-        "type": "object"
-      },
       "V1GetAccountBalanceByIdOut": {
+        "example": {
+          "balance": 123,
+          "balanceKopeks": 12345,
+          "bonusBalance": 5,
+          "bonusBalanceKopeks": 567
+        },
         "properties": {
           "balance": {
-            "description": "Баланс аккаунта  в рублях",
+            "description": "Денежный баланс в целых рублях без копеечной части",
             "type": "integer"
           },
           "balanceKopeks": {
-            "description": "Баланс аккаунта в копейках",
+            "description": "Полный денежный баланс в копейках",
             "type": "integer"
           },
           "bonusBalance": {
-            "description": "Баланс бонусов на аккаунте в рублях",
+            "description": "Бонусный баланс в целых рублях без копеечной части",
             "type": "integer"
           },
           "bonusBalanceKopeks": {
-            "description": "Баланс бонусов на аккаунте в копейках",
+            "description": "Полный бонусный баланс в копейках",
             "type": "integer"
           }
         },
@@ -2869,8 +2451,38 @@
         },
         "type": "object"
       },
+      "V1GetAccountEntityTreeOut": {
+        "description": "Дерево кампаний, групп и креативов аккаунта",
+        "properties": {
+          "campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignEntityTreeNode"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "campaigns"
+        ],
+        "type": "object"
+      },
       "V1GetAdvertisersListIn": {
         "description": "Payload запроса на получение списка рекламодателей",
+        "example": {
+          "filter": {
+            "ids": [
+              1001
+            ],
+            "inns": [
+              "7700000000"
+            ],
+            "roles": [
+              "rd"
+            ]
+          },
+          "limit": 50,
+          "page": 1
+        },
         "properties": {
           "filter": {
             "$ref": "#/components/schemas/AdvertiserFilter"
@@ -2879,21 +2491,16 @@
             "default": 20,
             "description": "Количество записей на странице",
             "maximum": 100,
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           },
           "page": {
             "default": 1,
             "description": "Номер страницы",
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           }
         },
-        "required": [
-          "filter",
-          "limit",
-          "page"
-        ],
         "type": "object"
       },
       "V1GetAdvertisersListOut": {
@@ -2911,31 +2518,6 @@
         "required": [
           "total",
           "advertisers"
-        ],
-        "type": "object"
-      },
-      "V1GetCampaignByIdWithFieldsOut": {
-        "properties": {
-          "campaign": {
-            "$ref": "#/components/schemas/Campaign"
-          },
-          "editableFields": {
-            "items": {
-              "$ref": "#/components/schemas/CampaignFieldName"
-            },
-            "type": "array"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaign",
-          "warnings",
-          "editableFields"
         ],
         "type": "object"
       },
@@ -2993,6 +2575,44 @@
       },
       "V1GetCampaignsListIn": {
         "description": "Payload запроса на получение списка кампаний",
+        "example": {
+          "filter": {
+            "additionalAgreementIDs": [
+              3001
+            ],
+            "advertisers": [
+              1001
+            ],
+            "campaignTypes": [
+              "textImage"
+            ],
+            "contractIDs": [
+              2001
+            ],
+            "createdAt": {
+              "from": "2026-10-01",
+              "to": "2026-10-07"
+            },
+            "ids": [
+              701
+            ],
+            "managers": [
+              501
+            ],
+            "paymentModels": [
+              "CPM"
+            ],
+            "statuses": [
+              "active"
+            ],
+            "timeFrame": {
+              "from": "2026-10-01",
+              "to": "2026-10-07"
+            }
+          },
+          "limit": 50,
+          "page": 1
+        },
         "properties": {
           "filter": {
             "$ref": "#/components/schemas/CampaignsFilter"
@@ -3001,21 +2621,16 @@
             "default": 20,
             "description": "Количество записей на странице",
             "maximum": 100,
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           },
           "page": {
             "default": 1,
             "description": "Номер страницы",
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           }
         },
-        "required": [
-          "filter",
-          "limit",
-          "page"
-        ],
         "type": "object"
       },
       "V1GetCampaignsListOut": {
@@ -3066,6 +2681,40 @@
       },
       "V1GetContractsListIn": {
         "description": "Payload запроса на получение списка договоров",
+        "example": {
+          "filter": {
+            "clients": {
+              "ids": [
+                1002
+              ],
+              "inns": [
+                "7700000001"
+              ],
+              "roles": [
+                "rd"
+              ]
+            },
+            "contractors": {
+              "ids": [
+                1001
+              ],
+              "inns": [
+                "7700000000"
+              ],
+              "roles": [
+                "ra"
+              ]
+            },
+            "ids": [
+              1101
+            ],
+            "numbers": [
+              "1234567"
+            ]
+          },
+          "limit": 50,
+          "page": 1
+        },
         "properties": {
           "filter": {
             "$ref": "#/components/schemas/ContractsFilter"
@@ -3074,21 +2723,16 @@
             "default": 20,
             "description": "Количество записей на странице",
             "maximum": 100,
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           },
           "page": {
             "default": 1,
             "description": "Номер страницы",
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           }
         },
-        "required": [
-          "filter",
-          "limit",
-          "page"
-        ],
         "type": "object"
       },
       "V1GetContractsListOut": {
@@ -3111,6 +2755,40 @@
       },
       "V1GetCreativesListIn": {
         "description": "Payload запроса на получение списка креативов",
+        "example": {
+          "filter": {
+            "advertisers": [
+              1001
+            ],
+            "campaignIDs": [
+              701
+            ],
+            "campaignTypes": [
+              "textImage"
+            ],
+            "groupIDs": [
+              801
+            ],
+            "ids": [
+              901
+            ],
+            "managers": [
+              501
+            ],
+            "paymentModels": [
+              "CPM"
+            ],
+            "statuses": [
+              "active"
+            ],
+            "timeFrame": {
+              "from": "2026-10-01",
+              "to": "2026-10-07"
+            }
+          },
+          "limit": 50,
+          "page": 1
+        },
         "properties": {
           "filter": {
             "$ref": "#/components/schemas/CreativesFilter"
@@ -3119,21 +2797,16 @@
             "default": 20,
             "description": "Количество записей на странице",
             "maximum": 100,
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           },
           "page": {
             "default": 1,
             "description": "Номер страницы",
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           }
         },
-        "required": [
-          "filter",
-          "limit",
-          "page"
-        ],
         "type": "object"
       },
       "V1GetCreativesListOut": {
@@ -3200,19 +2873,39 @@
         ],
         "type": "object"
       },
-      "V1GetGroupReferenceDataOut": {
-        "properties": {
-          "referenceData": {
-            "$ref": "#/components/schemas/GroupReferenceData"
-          }
-        },
-        "required": [
-          "referenceData"
-        ],
-        "type": "object"
-      },
       "V1GetGroupsListIn": {
-        "description": "Payload запроса на получение списка кампаний",
+        "description": "Payload запроса на получение списка групп",
+        "example": {
+          "filter": {
+            "advertisers": [
+              1001
+            ],
+            "campaignIDs": [
+              701
+            ],
+            "ids": [
+              801
+            ],
+            "managers": [
+              501
+            ],
+            "paces": [
+              "asap"
+            ],
+            "paymentModels": [
+              "CPM"
+            ],
+            "statuses": [
+              "active"
+            ],
+            "timeFrame": {
+              "from": "2026-10-01",
+              "to": "2026-10-07"
+            }
+          },
+          "limit": 50,
+          "page": 1
+        },
         "properties": {
           "filter": {
             "$ref": "#/components/schemas/GroupsFilter"
@@ -3221,21 +2914,16 @@
             "default": 20,
             "description": "Количество записей на странице",
             "maximum": 100,
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           },
           "page": {
             "default": 1,
             "description": "Номер страницы",
-            "minimum": 1,
+            "minimum": 0,
             "type": "integer"
           }
         },
-        "required": [
-          "filter",
-          "limit",
-          "page"
-        ],
         "type": "object"
       },
       "V1GetGroupsListOut": {
@@ -3306,71 +2994,6 @@
         ],
         "type": "object"
       },
-      "V1GetHtmlOut": {
-        "properties": {
-          "errorReason": {
-            "description": "Причина ошибки (заполнено если status = ERROR)",
-            "nullable": true,
-            "type": "string"
-          },
-          "id": {
-            "description": "ID HTML",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "UPLOADING",
-              "READY",
-              "ERROR"
-            ],
-            "type": "string"
-          },
-          "url": {
-            "description": "URL HTML файла",
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "status"
-        ],
-        "type": "object"
-      },
-      "V1GetImageOut": {
-        "properties": {
-          "id": {
-            "description": "ID изображения",
-            "type": "integer"
-          },
-          "url": {
-            "description": "URL изображения",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "url"
-        ],
-        "type": "object"
-      },
-      "V1GetLegalAttachmentsOut": {
-        "properties": {
-          "id": {
-            "description": "ID файла",
-            "type": "string"
-          },
-          "publicUrl": {
-            "description": "Публичный URL файла",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "publicUrl"
-        ],
-        "type": "object"
-      },
       "V1GetUsersListByAccountOut": {
         "properties": {
           "total": {
@@ -3389,157 +3012,6 @@
         ],
         "type": "object"
       },
-      "V1GetVideoOut": {
-        "properties": {
-          "errorReason": {
-            "description": "Причина ошибки обработки видео",
-            "nullable": true,
-            "type": "string"
-          },
-          "id": {
-            "description": "ID видео",
-            "type": "string"
-          },
-          "status": {
-            "description": "Статус видео",
-            "type": "string"
-          },
-          "thumbnailUrl": {
-            "description": "URL превью",
-            "nullable": true,
-            "type": "string"
-          },
-          "thumbnailVideoUrl": {
-            "description": "Видео-превью от хостинга",
-            "nullable": true,
-            "type": "string"
-          },
-          "title": {
-            "description": "Название видео",
-            "type": "string"
-          },
-          "videoUrl": {
-            "description": "URL видео",
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "status"
-        ],
-        "type": "object"
-      },
-      "V1LaunchCampaignsIn": {
-        "description": "Payload запуска кампаний аккаунта",
-        "properties": {
-          "campaignIDs": {
-            "description": "Список ID кампаний",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignIDs"
-        ],
-        "type": "object"
-      },
-      "V1LaunchGroupIn": {
-        "description": "Payload запуска группы аккаунта",
-        "properties": {
-          "groupID": {
-            "description": "ID группы",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "groupID"
-        ],
-        "type": "object"
-      },
-      "V1PauseCampaignsIn": {
-        "description": "Payload паузы кампаний",
-        "properties": {
-          "campaignIDs": {
-            "description": "Список ID кампаний для паузы",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignIDs"
-        ],
-        "type": "object"
-      },
-      "V1PauseCreativesIn": {
-        "description": "Payload паузы креативов аккаунта",
-        "properties": {
-          "creativeIDs": {
-            "description": "Список ID креативов",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "creativeIDs"
-        ],
-        "type": "object"
-      },
-      "V1PauseGroupsIn": {
-        "description": "Payload паузы групп аккаунта",
-        "properties": {
-          "groupIDs": {
-            "description": "Список ID групп",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "groupIDs"
-        ],
-        "type": "object"
-      },
-      "V1ReferenceDataCreateCreativeOut": {
-        "properties": {
-          "classifier": {
-            "items": {
-              "$ref": "#/components/schemas/KktuItem"
-            },
-            "type": "array"
-          },
-          "disclaimers": {
-            "items": {
-              "$ref": "#/components/schemas/Disclaimer"
-            },
-            "type": "array"
-          },
-          "templates": {
-            "items": {
-              "$ref": "#/components/schemas/TemplateData"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "classifier",
-          "disclaimers",
-          "templates"
-        ],
-        "type": "object"
-      },
       "V1SetUserRoleIn": {
         "description": "Payload изменение роли пользователя в аккаунте",
         "properties": {
@@ -3554,23 +3026,6 @@
         "required": [
           "userId",
           "role"
-        ],
-        "type": "object"
-      },
-      "V1StopCampaignsIn": {
-        "description": "Payload остановки кампаний",
-        "properties": {
-          "campaignIDs": {
-            "description": "Список ID кампаний для остановки",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignIDs"
         ],
         "type": "object"
       },
@@ -3611,137 +3066,20 @@
           "amount"
         ],
         "type": "object"
-      },
-      "V1UnpauseCampaignsIn": {
-        "description": "Payload снятия кампаний с паузы",
-        "properties": {
-          "campaignIDs": {
-            "description": "Список ID кампаний для снятия с паузы",
-            "items": {
-              "minimum": 1,
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaignIDs"
-        ],
-        "type": "object"
-      },
-      "V1UnpauseCreativesIn": {
-        "description": "Payload снятия креативов аккаунта с паузы",
-        "properties": {
-          "creativeIDs": {
-            "description": "Список ID креативов",
-            "items": {
-              "minimum": 1,
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "creativeIDs"
-        ],
-        "type": "object"
-      },
-      "V1UnpauseGroupsIn": {
-        "description": "Payload снятия групп аккаунта с паузы",
-        "properties": {
-          "groupIDs": {
-            "description": "Список ID групп",
-            "items": {
-              "minimum": 1,
-              "type": "integer"
-            },
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "groupIDs"
-        ],
-        "type": "object"
-      },
-      "V1UploadHtmlOut": {
-        "properties": {
-          "id": {
-            "description": "ID загруженного HTML",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "V1UploadImageOut": {
-        "properties": {
-          "id": {
-            "description": "ID загруженного изображения",
-            "type": "integer"
-          },
-          "url": {
-            "description": "URL изображения",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "url"
-        ],
-        "type": "object"
-      },
-      "V1UploadLegalAttachmentsOut": {
-        "properties": {
-          "id": {
-            "description": "ID загруженного документа",
-            "type": "string"
-          },
-          "name": {
-            "description": "Имя файла",
-            "type": "string"
-          },
-          "url": {
-            "description": "Публичный URL файла",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "url"
-        ],
-        "type": "object"
-      },
-      "V1UploadVideoOut": {
-        "properties": {
-          "id": {
-            "description": "ID загруженного видео",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
       }
     }
   },
   "info": {
     "description": "Публичное API кабинета Авито Реклама",
     "title": "Авито Реклама",
-    "version": "1.5.1",
+    "version": "1.7.1",
     "x-skip-documentation": false
   },
   "openapi": "3.0.0",
   "paths": {
     "/ads/v1/account/{accountID}": {
       "get": {
-        "description": "Возвращает реквизиты рекламного аккаунта по его ID: ИНН, КПП, ОГРН, юридический и фактический адреса, контактное лицо и менеджера.\nТокен имеет доступ только к тому аккаунту, в котором был выдан.\n",
+        "description": "Требуется базовое право `public`. Оно есть у любого действующего ключа своего аккаунта, если аккаунту доступен API.\n\nВозвращает реквизиты рекламного аккаунта по его ID: ИНН, КПП, ОГРН, юридический и фактический адреса, контактное лицо и менеджера.\nТокен имеет доступ только к тому аккаунту, в котором был выдан.\n",
         "operationId": "V1GetAccountByID",
         "responses": {
           "200": {
@@ -3858,7 +3196,7 @@
         }
       ],
       "post": {
-        "description": "Создаёт тестовый аккаунт. Метод работает **только в песочнице** (`https://api.avito.ru/ads-sandbox/`); для боевых аккаунтов используйте веб-интерфейс кабинета.\nОграничения песочницы: время жизни аккаунта — до 00:00 текущего дня; в сутки можно создать не более 1 тестового аккаунта.\n",
+        "description": "Для создания первого тестового аккаунта в песочнице нужен OAuth-токен. Права ключа при этом не проверяются.\n\nСоздаёт тестовый аккаунт. Метод работает **только в песочнице** (`https://api.avito.ru/ads-sandbox/`); для боевых аккаунтов используйте веб-интерфейс кабинета.\nОграничения песочницы: время жизни аккаунта — до 00:00 текущего дня; в сутки можно создать не более 1 тестового аккаунта.\nТестовые кампании, группы и креативы создаются асинхронно после подготовки договора оферты. Успешный ответ подтверждает создание аккаунта, но не гарантирует создание тестовых сущностей: они могут появиться позже или не создаться при ошибке.\n",
         "operationId": "V1CreateAccount",
         "requestBody": {
           "content": {
@@ -3990,7 +3328,7 @@
         }
       ],
       "post": {
-        "description": "Добавляет пользователя Авито в рекламный аккаунт с указанной ролью. Доступные роли: `admin` (полный доступ) и `viewer` (только просмотр).\nПользователь идентифицируется по `userId` (ID профиля на Авито).\n",
+        "description": "Требуется право `account.write`.\n\nДобавляет пользователя Авито в рекламный аккаунт с указанной ролью. Доступные роли: `admin` (полный доступ) и `viewer` (только просмотр).\nПользователь идентифицируется по `userId` (ID профиля на Авито).\n",
         "operationId": "V1AddUser",
         "requestBody": {
           "content": {
@@ -4109,7 +3447,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает список рекламодателей аккаунта с пагинацией. Доступные фильтры: список `ids`, список `inns`, список ролей (`roles`).\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1.\n",
+        "description": "Требуется право `advertiser.read`.\n\nВозвращает список рекламодателей аккаунта с пагинацией. Доступные фильтры: список `ids`, список `inns`, список ролей (`roles`).\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1. При отсутствии или нулевом значении `limit` используется 20, для `page` — 1.\n",
         "operationId": "V1GetAdvertisersList",
         "requestBody": {
           "content": {
@@ -4228,7 +3566,7 @@
     },
     "/ads/v1/account/{accountID}/balance": {
       "get": {
-        "description": "Возвращает текущий баланс рекламного аккаунта: денежные средства (`balance`) и бонусы (`bonusBalance`).\nВсе суммы — в рублях, целые числа.\n",
+        "description": "Требуется право `billing.read`.\n\nВозвращает текущий баланс рекламного аккаунта: денежные средства (`balance`) и бонусы (`bonusBalance`).\nПоля `balance` и `bonusBalance` содержат целые рубли без копеечной части. Поля `balanceKopeks` и `bonusBalanceKopeks` содержат полные суммы в копейках.\n",
         "operationId": "V1GetAccountBalanceByID",
         "responses": {
           "200": {
@@ -4357,7 +3695,7 @@
         }
       ],
       "post": {
-        "description": "Переводит бонусы между родительским и дочерним аккаунтом-неплательщиком. Логика направления та же, что у `funds-transfer`: `accountID` в path — источник, `accountIdTo` в body — получатель; для перевода с дочернего на родителя нужен токен дочернего аккаунта.\nСумма `amount` — целое число, не меньше 1 бонуса.\n",
+        "description": "Требуется право `billing.write`.\n\nПереводит бонусы между родительским и дочерним аккаунтом-неплательщиком. Логика направления та же, что у `funds-transfer`: `accountID` в path — источник, `accountIdTo` в body — получатель; для перевода с дочернего на родителя нужен токен дочернего аккаунта.\nСумма `amount` — целое число, не меньше 1 бонуса.\n",
         "operationId": "V1TransferBonus",
         "requestBody": {
           "content": {
@@ -4486,7 +3824,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает список рекламных кампаний аккаунта с пагинацией. Поддерживает фильтрацию по ID, моделям оплаты (`CPM`/`CPC`), типам кампании (`textImage`/`HTML`/`video`), статусам, менеджерам, рекламодателям, договорам, диапазону дат создания и диапазону периода размещения.\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1.\n",
+        "description": "Требуется право `campaign.read`.\n\nВозвращает список рекламных кампаний аккаунта с пагинацией. Поддерживает фильтрацию по ID, моделям оплаты (`CPM`/`CPC`), типам кампании (`textImage`/`HTML`/`video`), статусам, менеджерам, рекламодателям, договорам, диапазону дат создания и диапазону периода размещения.\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1. При отсутствии или нулевом значении `limit` используется 20, для `page` — 1.\n",
         "operationId": "V1GetCampaignsList",
         "requestBody": {
           "content": {
@@ -4620,7 +3958,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает статистику по конкретным креативам указанной кампании за заданный период. В `creativeIDs` нужно передать от 1 до 5000 ID креативов. Повторяющиеся ID учитываются в лимите. При превышении лимита возвращается HTTP 400.\n**Ограничение:** максимальный период между `dateFrom` и `dateTo` — 100 дней.\nСтатистика обновляется раз в 30 минут, поэтому более частые запросы не дадут более свежих данных.\n",
+        "description": "Требуется право `stats.read`.\n\nВозвращает статистику по конкретным креативам указанной кампании за заданный период. В `creativeIDs` нужно передать от 1 до 5000 ID креативов. Повторяющиеся ID учитываются в лимите. При превышении лимита возвращается HTTP 400.\n**Ограничение:** максимальный период между `dateFrom` и `dateTo` — 100 дней.\nСтатистика обновляется раз в 30 минут, поэтому более частые запросы не дадут более свежих данных.\n",
         "operationId": "V1GetCreativesStatistic",
         "requestBody": {
           "content": {
@@ -4759,7 +4097,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает статистику по конкретным группам объявлений внутри указанной кампании за заданный период. В `groupIDs` нужно передать от 1 до 5000 ID групп. Повторяющиеся ID учитываются в лимите. При превышении лимита возвращается HTTP 400.\n**Ограничение:** максимальный период между `dateFrom` и `dateTo` — 100 дней.\nСтатистика обновляется раз в 30 минут, поэтому более частые запросы не дадут более свежих данных.\n",
+        "description": "Требуется право `stats.read`.\n\nВозвращает статистику по конкретным группам объявлений внутри указанной кампании за заданный период. В `groupIDs` нужно передать от 1 до 5000 ID групп. Повторяющиеся ID учитываются в лимите. При превышении лимита возвращается HTTP 400.\n**Ограничение:** максимальный период между `dateFrom` и `dateTo` — 100 дней.\nСтатистика обновляется раз в 30 минут, поэтому более частые запросы не дадут более свежих данных.\n",
         "operationId": "V1GetGroupsStatistic",
         "requestBody": {
           "content": {
@@ -4898,7 +4236,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает агрегированную статистику по кампании (показы, клики, CTR, расход, CPM/CPC, метрики видеопросмотров) за указанный период с дневной гранулярностью, а также сводку по группам и креативам кампании.\n**Ограничение:** максимальный период между `dateFrom` и `dateTo` — 100 дней.\nСтатистика обновляется раз в 30 минут, поэтому более частые запросы не дадут более свежих данных.\n",
+        "description": "Требуется право `stats.read`.\n\nВозвращает агрегированную статистику по кампании (показы, клики, CTR, расход, CPM/CPC, метрики видеопросмотров) за указанный период с дневной гранулярностью, а также сводку по группам и креативам кампании.\n**Ограничение:** максимальный период между `dateFrom` и `dateTo` — 100 дней.\nСтатистика обновляется раз в 30 минут, поэтому более частые запросы не дадут более свежих данных.\n",
         "operationId": "V1GetCampaignStatistic",
         "requestBody": {
           "content": {
@@ -5017,7 +4355,7 @@
     },
     "/ads/v1/account/{accountID}/children": {
       "get": {
-        "description": "Возвращает список дочерних аккаунтов, привязанных к текущему (родительскому) аккаунту, вместе с их договорами. \nУ дочерних аккаунтов на одном договоре с родителем не передается информация о договоре.\nЕсли нужны также балансы дочерних аккаунтов, используйте `GET /ads/v1/account/{accountID}/children-with-balances`.\n",
+        "description": "Требуется право `account.read`.\n\nВозвращает список дочерних аккаунтов, привязанных к текущему (родительскому) аккаунту, вместе с их договорами. \nУ дочерних аккаунтов на одном договоре с родителем не передается информация о договоре.\nЕсли нужны также балансы дочерних аккаунтов, используйте `GET /ads/v1/account/{accountID}/children-with-balances`.\n",
         "operationId": "V1GetChildAccountsList",
         "responses": {
           "200": {
@@ -5131,7 +4469,7 @@
     },
     "/ads/v1/account/{accountID}/children-with-balances": {
       "get": {
-        "description": "Возвращает список дочерних аккаунтов вместе с их балансами (денежные средства, бонусы).\nУдобно для проверки результата переводов через `funds-transfer` / `bonus-transfer`.\n",
+        "description": "Ключу нужны оба права — `account.read` и `billing.read`.\n\nВозвращает список дочерних аккаунтов вместе с их балансами (денежные средства, бонусы).\nУдобно для проверки результата переводов через `funds-transfer` / `bonus-transfer`.\n",
         "operationId": "V1GetChildAccountsWithBalancesList",
         "responses": {
           "200": {
@@ -5255,7 +4593,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает список договоров аккаунта с пагинацией. Доступные фильтры: `ids` (ID договоров), `numbers` (номера договоров), `contractors` и `clients` (фильтры по сторонам договора).\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1.\n",
+        "description": "Требуется право `advertiser.read`.\n\nВозвращает список договоров аккаунта с пагинацией. Доступные фильтры: `ids` (ID договоров), `numbers` (номера договоров), `contractors` и `clients` (фильтры по сторонам договора).\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1. При отсутствии или нулевом значении `limit` используется 20, для `page` — 1.\n",
         "operationId": "V1GetContractsList",
         "requestBody": {
           "content": {
@@ -5379,7 +4717,7 @@
         }
       ],
       "post": {
-        "description": "Создаёт рекламодателя — юридическое лицо (или ИП), от лица которого будут размещаться рекламные кампании в этом аккаунте.\nОдин аккаунт может иметь несколько рекламодателей. Если рекламодатель и аккаунт — одно и то же ЮЛ/ИП, договор между ними создавать не нужно; иначе после создания рекламодателя необходимо создать договор через `POST /ads/v1/account/{accountID}/create-contract`.\n",
+        "description": "Требуется право `advertiser.write`.\n\nСоздаёт рекламодателя — юридическое лицо (или ИП), от лица которого будут размещаться рекламные кампании в этом аккаунте.\nОдин аккаунт может иметь несколько рекламодателей. Если рекламодатель и аккаунт — одно и то же ЮЛ/ИП, договор между ними создавать не нужно; иначе после создания рекламодателя необходимо создать договор через `POST /ads/v1/account/{accountID}/create-contract`.\n",
         "operationId": "V1CreateAdvertiser",
         "requestBody": {
           "content": {
@@ -5508,7 +4846,7 @@
         }
       ],
       "post": {
-        "description": "Создаёт изначальный договор между аккаунтом и рекламодателем. Договор требуется только если рекламодатель и аккаунт — не одно и то же ЮЛ/ИП; для совпадающих контрагентов договор не создаётся.\nДля дополнительного соглашения укажите `parentId` (родительский договор) и не передавайте `intermediary`; для внешнего договора (`type = external`) передайте `cid` и не передавайте `parentId`.\n",
+        "description": "Требуется право `advertiser.write`.\n\nСоздаёт изначальный договор между аккаунтом и рекламодателем. Договор требуется только если рекламодатель и аккаунт — не одно и то же ЮЛ/ИП; для совпадающих контрагентов договор не создаётся.\nДля дополнительного соглашения укажите `parentId` (родительский договор) и не передавайте `intermediary`; для внешнего договора (`type = external`) передайте `cid` и не передавайте `parentId`.\n",
         "operationId": "V1CreateContract",
         "requestBody": {
           "content": {
@@ -5632,7 +4970,7 @@
         }
       ],
       "post": {
-        "description": "Создаёт дочерний аккаунта под текущим (родительским) аккаунтом на том же договоре. В ответе возвращаются `accountID`, `clientKey` и `clientSecret` — пара ключей для генерации отдельного токена дочернего аккаунта.\nВ песочнице токен для созданного дочернего аккаунта использовать **нельзя**; проверить факт создания можно через `GET /ads/v1/account/{accountID}/children`.\n",
+        "description": "Требуется право `account.write`.\n\nСоздаёт дочерний аккаунта под текущим (родительским) аккаунтом на том же договоре. В ответе возвращаются `accountID`, `clientKey` и `clientSecret` — пара ключей для генерации отдельного токена дочернего аккаунта.\nВ песочнице токен для созданного дочернего аккаунта использовать **нельзя**; проверить факт создания можно через `GET /ads/v1/account/{accountID}/children`.\n",
         "operationId": "V1CreateNonPayerAccount",
         "requestBody": {
           "content": {
@@ -5761,7 +5099,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает список креативов аккаунта с пагинацией. Поддерживает фильтрацию по ID креативов, ID групп, ID кампаний, моделям оплаты, типам кампании, статусам, менеджерам, рекламодателям и периоду размещения.\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1.\n",
+        "description": "Требуется право `campaign.read`.\n\nВозвращает список креативов аккаунта с пагинацией. Поддерживает фильтрацию по ID креативов, ID групп, ID кампаний, моделям оплаты, типам кампании, статусам, менеджерам, рекламодателям и периоду размещения.\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1. При отсутствии или нулевом значении `limit` используется 20, для `page` — 1.\n",
         "operationId": "V1GetCreativesList",
         "requestBody": {
           "content": {
@@ -5875,7 +5213,7 @@
     },
     "/ads/v1/account/{accountID}/delete-user/{userID}": {
       "delete": {
-        "description": "Удаляет пользователя из рекламного аккаунта. Доступ пользователя к аккаунту прекращается сразу после успешного выполнения запроса.\n`userID` в path — ID пользователя, которого нужно удалить.\n",
+        "description": "Требуется право `account.write`.\n\nУдаляет пользователя из рекламного аккаунта. Доступ пользователя к аккаунту прекращается сразу после успешного выполнения запроса.\n`userID` в path — ID пользователя, которого нужно удалить.\n",
         "operationId": "V1DeleteUser",
         "responses": {
           "200": {
@@ -5985,6 +5323,158 @@
         }
       ]
     },
+    "/ads/v1/account/{accountID}/entity-tree": {
+      "get": {
+        "description": "Требуется базовое право `public`. Оно есть у любого действующего ключа своего аккаунта, если аккаунту доступен API.\n\nБез параметра `campaignIDs` возвращает дерево всех кампаний аккаунта с вложенными группами и креативами. Чтобы выбрать конкретные кампании, повторите параметр для каждого ID. Для каждой сущности доступны ID и название.\n",
+        "operationId": "V1GetAccountEntityTree",
+        "parameters": [
+          {
+            "explode": true,
+            "in": "query",
+            "name": "campaignIDs",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1GetAccountEntityTreeOut"
+                }
+              }
+            },
+            "description": "Ok",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после выполнения запроса",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректный запрос"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещен"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Аккаунт не найден"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Слишком много запросов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Ошибка сервера"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "security": [
+          {
+            "ClientCredentials": []
+          }
+        ],
+        "summary": "Получение дерева кампаний, групп и креативов с идентификаторами и названиями",
+        "x-cost": {
+          "default": 1,
+          "type": "integer"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "accountID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
     "/ads/v1/account/{accountID}/funds-transfer": {
       "parameters": [
         {
@@ -5997,7 +5487,7 @@
         }
       ],
       "post": {
-        "description": "Переводит денежные средства между родительским и дочерним аккаунтом на одном договоре. `accountID` в path — аккаунт-источник (с него списываются деньги), `accountIdTo` в body — аккаунт-получатель.\nПеревод выполняется от имени аккаунта-источника, поэтому для перевода с дочернего на родительский нужен токен дочернего аккаунта. Сумма `amount` — целое число, не меньше 1 рубля.\n",
+        "description": "Требуется право `billing.write`.\n\nПереводит денежные средства между родительским и дочерним аккаунтом на одном договоре. `accountID` в path — аккаунт-источник (с него списываются деньги), `accountIdTo` в body — аккаунт-получатель.\nПеревод выполняется от имени аккаунта-источника, поэтому для перевода с дочернего на родительский нужен токен дочернего аккаунта. Сумма `amount` — целое число, не меньше 1 рубля.\n",
         "operationId": "V1TransferFunds",
         "requestBody": {
           "content": {
@@ -6134,7 +5624,7 @@
         }
       ],
       "post": {
-        "description": "Устанавливает новый бюджет для указанной группы объявлений. Значение `budget` указывается в рублях с НДС, целое число.\n**Ограничение:** `budget` — целое число не меньше 1. Метод работает только для групп с ручным управлением ставкой.\n",
+        "description": "Требуется право `campaign.write`.\n\nУстанавливает новый бюджет для указанной группы объявлений. Значение `budget` указывается в рублях с НДС, целое число.\n**Ограничение:** `budget` — целое число не меньше 1. Метод работает только для групп с ручным управлением ставкой.\n",
         "operationId": "V1ChangeBudget",
         "requestBody": {
           "content": {
@@ -6276,7 +5766,7 @@
         }
       ],
       "post": {
-        "description": "Устанавливает новую цену (CPC или CPM в зависимости от модели оплаты кампании) для указанной группы объявлений. Значение `price` указывается в рублях с НДС, целое число.\n**Ограничение:** `price` — целое число не меньше 1. Метод работает только для групп с ручным управлением ставкой.\n",
+        "description": "Требуется право `campaign.write`.\n\nУстанавливает новую цену (CPC или CPM в зависимости от модели оплаты кампании) для указанной группы объявлений. Значение `price` указывается в рублях с НДС, целое число.\n**Ограничение:** `price` — целое число не меньше 1. Метод работает только для групп с ручным управлением ставкой.\n",
         "operationId": "V1ChangePrice",
         "requestBody": {
           "content": {
@@ -6410,7 +5900,7 @@
         }
       ],
       "post": {
-        "description": "Возвращает список групп объявлений аккаунта с пагинацией. Поддерживает фильтрацию по ID групп, ID кампаний, статусам, скоростям показов (`paces`), менеджерам, рекламодателям, моделям оплаты и периоду размещения.\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1.\n",
+        "description": "Требуется право `campaign.read`.\n\nВозвращает список групп объявлений аккаунта с пагинацией. Поддерживает фильтрацию по ID групп, ID кампаний, статусам, скоростям показов (`paces`), менеджерам, рекламодателям, моделям оплаты и периоду размещения.\nПараметры пагинации: `limit` — от 1 до 100 (по умолчанию 20), `page` — от 1. При отсутствии или нулевом значении `limit` используется 20, для `page` — 1.\n",
         "operationId": "V1GetGroupsList",
         "requestBody": {
           "content": {
@@ -6534,7 +6024,7 @@
         }
       ],
       "post": {
-        "description": "Меняет роль уже добавленного в аккаунт пользователя. Доступные значения роли: `admin` (полный доступ) и `viewer` (только просмотр).\nЕсли пользователя нужно полностью убрать, используйте `DELETE /ads/v1/account/{accountID}/delete-user/{userID}`.\n",
+        "description": "Требуется право `account.write`.\n\nМеняет роль уже добавленного в аккаунт пользователя. Доступные значения роли: `admin` (полный доступ) и `viewer` (только просмотр).\nЕсли пользователя нужно полностью убрать, используйте `DELETE /ads/v1/account/{accountID}/delete-user/{userID}`.\n",
         "operationId": "V1SetUserRole",
         "requestBody": {
           "content": {
@@ -6638,7 +6128,7 @@
     },
     "/ads/v1/account/{accountID}/users": {
       "get": {
-        "description": "Возвращает список пользователей, имеющих доступ к рекламному аккаунту, с их ролями и флагом `hasLoggedIn` (заходил ли пользователь в аккаунт хотя бы раз).\nМетод без пагинации — возвращает всех пользователей сразу.\n",
+        "description": "Требуется право `account.read`.\n\nВозвращает список пользователей, имеющих доступ к рекламному аккаунту, с их ролями и флагом `hasLoggedIn` (заходил ли пользователь в аккаунт хотя бы раз).\nМетод без пагинации — возвращает всех пользователей сразу.\n",
         "operationId": "V1GetUsersListByAccount",
         "responses": {
           "200": {

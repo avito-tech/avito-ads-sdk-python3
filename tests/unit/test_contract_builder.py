@@ -132,3 +132,42 @@ def test_missing_intermediary_without_parent_raises():
 def test_invalid_enum_value_raises():
     with pytest.raises(ValidationError):
         ContractBuilder.create().subject("bad-subject")
+
+
+@pytest.mark.parametrize(
+    "builder",
+    [
+        lambda: ContractBuilder.service().subject("distribution"),
+        lambda: ContractBuilder.intermediary_contract().subject("mediation").object("commercial"),
+    ],
+)
+def test_flags_are_optional_and_omitted(builder):
+    body = (
+        builder()
+        .advertiser(1)
+        .counterparty_type("direct_with_advertiser")
+        .date("2025-01-01")
+        .number("N-1")
+        .intermediary({"inn": "1"})
+        .build()
+    )
+    assert "isReportingRequired" not in body
+    assert "isFundsAllocationToPrincipal" not in body
+
+
+def test_explicit_flags_are_sent_as_is():
+    body = (
+        ContractBuilder.intermediary_contract()
+        .advertiser(1)
+        .counterparty_type("direct_with_advertiser")
+        .subject("mediation")
+        .object("commercial")
+        .reporting_required(False)
+        .funds_allocation_to_principal(True)
+        .date("2025-01-01")
+        .number("N-1")
+        .intermediary({"inn": "1"})
+        .build()
+    )
+    assert body["isReportingRequired"] is False
+    assert body["isFundsAllocationToPrincipal"] is True
