@@ -3,13 +3,15 @@
 Инкапсулирует правила обязательности полей по типу договора и проверяет их до
 отправки, чтобы вместо ответа 400 от API вернуть понятную ошибку валидации.
 
-Правила по типу:
+Правила по типу (таблица «Что обязательно по типу» в документации API):
 
-* ``service``      — обязательны ``subject``, ``date``, ``number``; запрещён ``cid``.
-* ``intermediary`` — обязательны ``subject``, ``object``, ``date``, ``number``;
-  запрещён ``cid``.
-* ``external``     — обязателен ``cid``; запрещён ``parentId``; ``date``/``number``
-  необязательны.
+* ``service``      — обязательны ``subject``, ``date``; нельзя ``cid``.
+* ``intermediary`` — обязательны ``subject``, ``object``, ``date``; нельзя ``cid``.
+* ``external``     — обязателен ``cid``; нельзя ``parentId``, ``number``,
+  ``subject``, ``object``.
+
+``number`` (номер договора) необязателен для ``service`` и ``intermediary``: не
+заданный в тело не попадает.
 
 Поле ``intermediary`` (данные исполнителя) обязательно, если не задан
 ``parentId``, и недопустимо, если ``parentId`` задан (доп. соглашение).
@@ -77,23 +79,33 @@ class ContractBuilder:
         return self
 
     def subject(self, subject: Union[str, ContractSubject]) -> "ContractBuilder":
+        """Предмет договора: обязателен для ``service`` и ``intermediary``.
+
+        Для ``external`` передавать нельзя.
+        """
         self._data["subject"] = ContractSubject.assert_valid(subject)
         return self
 
     def object(self, action: Union[str, ContractAction]) -> "ContractBuilder":
+        """Действие посредника: обязательно для ``intermediary``, нельзя для ``external``."""
         self._data["object"] = ContractAction.assert_valid(action)
         return self
 
     def cid(self, cid: str) -> "ContractBuilder":
+        """Идентификатор внешнего договора: обязателен для ``external``, нельзя для остальных."""
         self._data["cid"] = cid
         return self
 
     def date(self, date: str) -> "ContractBuilder":
-        """Дата в формате ``YYYY-MM-DD``."""
+        """Дата в формате ``YYYY-MM-DD``: обязательна для ``service`` и ``intermediary``."""
         self._data["date"] = date
         return self
 
     def number(self, number: str) -> "ContractBuilder":
+        """Номер договора: необязателен для ``service`` и ``intermediary``.
+
+        Для ``external`` передавать нельзя.
+        """
         self._data["number"] = number
         return self
 
@@ -132,22 +144,21 @@ class ContractBuilder:
 
         if contract_type == ContractType.EXTERNAL.value:
             self._require("cid", "Для внешнего договора (external) обязателен cid.")
-            if has_parent:
-                raise ValidationError(
-                    "Для внешнего договора (external) нельзя передавать parentId."
-                )
+            for forbidden in ("parentId", "number", "subject", "object"):
+                if forbidden in self._data:
+                    raise ValidationError(
+                        f"Для внешнего договора (external) нельзя передавать {forbidden}."
+                    )
 
         if contract_type in (ContractType.SERVICE.value, ContractType.INTERMEDIARY.value):
             self._require("subject", f"Для договора типа {contract_type} обязателен subject.")
-            self._require("date", f"Для договора типа {contract_type} обязательны date и number.")
-            self._require("number", f"Для договора типа {contract_type} обязательны date и number.")
+            if contract_type == ContractType.INTERMEDIARY.value:
+                self._require("object", f"Для договора типа {contract_type} обязателен object.")
+            self._require("date", f"Для договора типа {contract_type} обязателен date.")
             if "cid" in self._data:
                 raise ValidationError(
                     f"Для договора типа {contract_type} нельзя передавать cid."
                 )
-
-        if contract_type == ContractType.INTERMEDIARY.value:
-            self._require("object", "Для посреднического договора обязателен object.")
 
         has_intermediary = "intermediary" in self._data
         if has_parent and has_intermediary:

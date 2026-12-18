@@ -10,11 +10,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Callable, Dict, Generic, Iterable, List, Optional, Type, TypeVar, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Generic,
+    Iterable,
+    List,
+    Mapping,
+    Optional,
+    Type,
+    TypeVar,
+    Union,
+)
 
 from ..contract_builder import ContractBuilder
-from ..enums import LegalType, UserRole
-from ..exceptions import ConfigurationError, ValidationError
+from ..enums import CounterGoalTargetType, LegalType, UserRole
+from ..exceptions import ApiError, ConfigurationError, ValidationError
 from ..filters import BaseFilter
 from ..models import (
     Account,
@@ -24,6 +36,9 @@ from ..models import (
     CampaignStatisticResult,
     ChildAccount,
     Contract,
+    Counter,
+    CounterGoal,
+    CounterGoalCondition,
     CreatedAccount,
     CreatedAdvertiser,
     CreatedChildAccount,
@@ -49,7 +64,7 @@ FilterType = Union[Dict[str, Any], BaseFilter, None]
 class Operation(Generic[T]):
     """Спецификация одного запроса к API.
 
-    :param method: HTTP-метод (``GET``/``POST``/``DELETE``).
+    :param method: HTTP-метод (``GET``/``POST``/``PATCH``/``DELETE``).
     :param path: путь относительно базового URI (без ведущего слэша).
     :param body: тело запроса (сериализуется в JSON) либо ``None``.
     :param parse: функция разбора :class:`ApiResponse` в результат.
@@ -417,6 +432,201 @@ def creative_statistics(
         account_path(account_id, f"campaigns/{campaign_id}/creatives/stats"),
         {"dateFrom": date_from, "dateTo": date_to, "creativeIDs": ids},
         lambda r: _entities(r.data.get("creatives", []), CreativeStatistic),
+    )
+
+
+# --- Counters ---------------------------------------------------------------
+
+#: Наибольший ``limit`` списков счётчиков и целей (в API — 200, в остальных списках — 100).
+COUNTERS_MAX_LIMIT = 200
+#: ``limit`` по умолчанию в ``list()``/``list_goals()`` — как в API.
+COUNTERS_DEFAULT_LIMIT = 100
+#: ``limit`` по умолчанию в ``iterate()``/``iterate_goals()``: меньше страниц — меньше
+#: запросов при лимите API 10 запросов в минуту на метод.
+COUNTERS_ITERATE_LIMIT = 200
+
+GoalConditionType = Union[CounterGoalCondition, Mapping[str, Any]]
+
+
+def _counters_path(account_id: int, suffix: str = "") -> str:
+    path = "pixel/counters"
+    return account_path(account_id, f"{path}/{suffix}" if suffix else path)
+
+
+def assert_counters_page(limit: int, page: int) -> None:
+    """Проверяет ``limit`` (1..200) и ``page`` (>= 1) списков счётчиков и целей до запроса."""
+    if not 1 <= limit <= COUNTERS_MAX_LIMIT:
+        raise ValidationError(
+            f"limit должен быть в диапазоне 1..{COUNTERS_MAX_LIMIT}, передано {limit}."
+        )
+    if page < 1:
+        raise ValidationError(f"page должен быть >= 1, передано {page}.")
+
+
+def _numbered_list_operation(
+    path: str,
+    items_key: str,
+    factory: Callable[[Dict[str, Any]], T],
+    limit: int,
+    page: int,
+    extra_params: Optional[Dict[str, Any]] = None,
+) -> "Operation[PaginatedResult[T]]":
+    """Список с query-параметрами ``page``/``limit`` и без ``total`` в ответе.
+
+    ``total`` у результата — ``0`` (API его не возвращает); следующая страница есть,
+    если пришло ровно ``limit`` элементов.
+    """
+    assert_counters_page(limit, page)
+    params: Dict[str, Any] = {"page": page, "limit": limit}
+    if extra_params:
+        params.update(extra_params)
+
+    def parse(response: ApiResponse) -> "PaginatedResult[T]":
+        rows = response.data.get(items_key)
+        rows = rows if isinstance(rows, list) else []
+        items: List[T] = [factory(row) for row in rows if isinstance(row, dict)]
+        return PaginatedResult(
+            total=0,
+            items=items,
+            page=page,
+            limit=limit,
+            api_point_balance=response.api_point_balance,
+            has_next=len(rows) == limit,
+        )
+
+    return Operation("GET", path, None, parse, params)
+
+
+def _created_id(response: ApiResponse) -> int:
+    """ID созданного объекта из поля ``createdID``."""
+    value = response.data.get("createdID")
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise ApiError(
+            "В ответе API нет ID созданного объекта (createdID).", response.status_code
+        )
+    try:
+        return int(value)
+    except ValueError:
+        raise ApiError(
+            f"Некорректный ID созданного объекта в ответе API: {value!r}.", response.status_code
+        ) from None
+
+
+def _target_type_value(target_type: Union[str, CounterGoalTargetType]) -> str:
+    """Значение ``targetType`` для тела запроса: элемент перечисления или строка как есть."""
+    if isinstance(target_type, CounterGoalTargetType):
+        return str(target_type.value)
+    return target_type
+
+
+def _goal_condition_body(condition: GoalConditionType) -> Dict[str, Any]:
+    if isinstance(condition, CounterGoalCondition):
+        return condition.to_dict()
+    if isinstance(condition, Mapping):
+        return dict(condition)
+    raise ValidationError(
+        "Условие цели передаётся как CounterGoalCondition или словарь, "
+        f"передано {type(condition).__name__}."
+    )
+
+
+def list_counters(
+    account_id: int, limit: int, page: int, with_favicon: bool = False
+) -> "Operation[PaginatedResult[Counter]]":
+    """Список счётчиков; ``withFavicon`` передаётся, только если он ``True``."""
+    extra = {"withFavicon": "true"} if with_favicon else None
+    return _numbered_list_operation(
+        _counters_path(account_id), "counters", Counter.from_dict, limit, page, extra
+    )
+
+
+def create_counter(
+    account_id: int, main_domain: str, name: Optional[str] = None
+) -> "Operation[int]":
+    """Создание счётчика; не заданное ``name`` в тело не попадает."""
+    body: Dict[str, Any] = {"mainDomain": main_domain}
+    if name is not None:
+        body["name"] = name
+    return Operation("POST", _counters_path(account_id), body, _created_id)
+
+
+def update_counter(
+    account_id: int,
+    counter_id: int,
+    name: Optional[str] = None,
+    ecom_enabled: Optional[bool] = None,
+    data_layer_name: Optional[str] = None,
+) -> "Operation[None]":
+    """Изменение счётчика: в тело — только заданные поля, хотя бы одно обязательно."""
+    body: Dict[str, Any] = {}
+    if name is not None:
+        body["name"] = name
+    if ecom_enabled is not None:
+        body["ecomEnabled"] = ecom_enabled
+    if data_layer_name is not None:
+        body["dataLayerName"] = data_layer_name
+    if not body:
+        raise ValidationError(
+            "Для изменения счётчика передайте хотя бы одно поле: "
+            "name, ecom_enabled или data_layer_name."
+        )
+    return Operation(
+        "PATCH", _counters_path(account_id, str(counter_id)), body, lambda _r: None
+    )
+
+
+def list_counter_goals(
+    account_id: int, counter_id: int, limit: int, page: int
+) -> "Operation[PaginatedResult[CounterGoal]]":
+    return _numbered_list_operation(
+        _counters_path(account_id, f"{counter_id}/goals"),
+        "goals",
+        CounterGoal.from_dict,
+        limit,
+        page,
+    )
+
+
+def create_counter_goal(
+    account_id: int,
+    counter_id: int,
+    name: str,
+    target_type: Union[str, CounterGoalTargetType],
+    condition: GoalConditionType,
+) -> "Operation[int]":
+    """Создание цели счётчика: название, тип цели и условие срабатывания."""
+    body: Dict[str, Any] = {
+        "name": name,
+        "targetType": _target_type_value(target_type),
+        "occurrenceCondition": _goal_condition_body(condition),
+    }
+    return Operation(
+        "POST", _counters_path(account_id, f"{counter_id}/goals"), body, _created_id
+    )
+
+
+def update_counter_goal(
+    account_id: int,
+    counter_id: int,
+    goal_id: int,
+    name: Optional[str] = None,
+    target_type: Union[str, CounterGoalTargetType, None] = None,
+) -> "Operation[None]":
+    """Изменение цели: в тело — только заданные поля, хотя бы одно обязательно."""
+    body: Dict[str, Any] = {}
+    if name is not None:
+        body["name"] = name
+    if target_type is not None:
+        body["targetType"] = _target_type_value(target_type)
+    if not body:
+        raise ValidationError(
+            "Для изменения цели передайте хотя бы одно поле: name или target_type."
+        )
+    return Operation(
+        "PATCH",
+        _counters_path(account_id, f"{counter_id}/goals/{goal_id}"),
+        body,
+        lambda _r: None,
     )
 
 

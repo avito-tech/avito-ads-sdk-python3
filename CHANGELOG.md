@@ -9,6 +9,52 @@
 в [официальном changelog API Авито Рекламы](https://www.avito.ru/developers/api-catalog/ads/changelog), ссылки на его записи
 есть в каждом релизе начиная с 1.4.0.
 
+## [1.8.0] — 2026-12-18
+
+Синхронизация с публичным swagger 1.8.0.
+
+Изменения API:
+
+- [2026-12-14](https://www.avito.ru/developers/api-catalog/ads/changelog#info/2026-12-14) — swagger 1.8.0, методы
+  счётчиков и их целей (права ключа `counter.read` и `counter.write`). Существующие методы не менялись.
+
+### Added
+- Счётчики и цели: ресурс `client.counters` в синхронном и асинхронном клиентах.
+  - `list(limit=100, page=1, with_favicon=False)` и `iterate(limit=200, with_favicon=False)` → `Counter`;
+  - `create(main_domain, name=None)` → ID счётчика (`name` не задан — не передаётся);
+  - `update(counter_id, *, name=None, ecom_enabled=None, data_layer_name=None)` — ответ 204;
+  - `list_goals(counter_id, limit=100, page=1)` и `iterate_goals(counter_id, limit=200)` → `CounterGoal`;
+  - `create_goal(counter_id, name, target_type, condition)` → ID цели;
+  - `update_goal(counter_id, goal_id, *, name=None, target_type=None)` — ответ 204.
+- Списки счётчиков и целей передают `page` и `limit` query-параметрами: `limit` — от 1 до 200 (по умолчанию 100,
+  как в API), `page` — от 1, вне границ — `ValidationError` до запроса; `withFavicon` передаётся, только если
+  `with_favicon=True`. Общего числа записей API не возвращает: `total` у страницы — `0`, `has_next_page()`
+  истинно, если пришло ровно `limit` элементов; `iterate()` и `iterate_goals()` останавливаются на неполной
+  странице. Лимит API — 10 запросов в минуту на метод, поэтому обход по умолчанию берёт страницы по 200, а по
+  ответу 429 клиент ждёт и повторяет запрос.
+- `update()` и `update_goal()` передают только заданные поля; если не задано ни одно — `ValidationError` до
+  запроса.
+- Модели `Counter`, `CounterGoal` и `CounterGoalCondition` (все поля схемы, даты — строкой). `last_event_at`,
+  `favicon`, `ecom_enabled`, `data_layer_name` и поля условия — `None`, если значения нет (не пустая строка и не
+  `False`).
+- Условие срабатывания цели: `CounterGoalCondition.page_view(url)`, `.js_event(name)`, `.visit()` — отправляют
+  канонические `pageView`, `jsGoal`, `visit`; условие можно передать и словарём (без проверки).
+- Перечисления `CounterStatus` (`unknown`, `active`, `no_data`) и `CounterGoalTargetType` (`purchase`,
+  `subscription`, `application_filling_out`, `contact`, `registration`, `visit`, `ecom`); константы
+  `CounterGoalOccurrenceType` (`pageView`, `jsGoal`, `visit`, `ecom`) и `CounterGoalStatus` (`active`, `no_data`,
+  `unknown`). Значения ответа — строкой как есть, новые значения API не вызывают ошибку; `target_type` при
+  создании и изменении цели — элемент перечисления или строка.
+- `PaginatedResult(..., has_next=None)` — признак следующей страницы для списков без `total`; функции обхода
+  `iterate_numbered_pages()` и `iterate_numbered_pages_async()` в `avito_ads.pagination`.
+- README: раздел «Счётчики и цели», права `counter.read` и `counter.write` в разделе «Права ключа».
+
+### Fixed
+- `ContractBuilder` требовал `number` для договоров `service` и `intermediary`, а API с 1.6.1 его не требует.
+  Правила `build()` теперь — как в таблице «Что обязательно по типу» документации API: `service` — `subject`,
+  `date`; `intermediary` — `subject`, `object`, `date`; для обоих нельзя `cid`; `external` — `cid`, нельзя
+  `parentId`, `number`, `subject`, `object`. Не заданный `number` в тело не попадает. Тексты ошибок и docstring
+  билдера — по таблице.
+
 ## [1.7.1] — 2026-12-09
 
 Синхронизация с публичным swagger 1.7.1 (включает изменения 1.6.0, 1.6.1 и 1.7.0).

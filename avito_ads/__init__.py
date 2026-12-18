@@ -52,6 +52,10 @@ from .enums import (
     ContractSubject,
     ContractType,
     ConversionGoalType,
+    CounterGoalOccurrenceType,
+    CounterGoalStatus,
+    CounterGoalTargetType,
+    CounterStatus,
     CreativesStatus,
     FrequencyPeriod,
     GroupAutoBidMode,
@@ -88,6 +92,7 @@ from .filters import (
     DateRange,
     GroupsFilter,
 )
+from .models import Counter, CounterGoal, CounterGoalCondition
 from .pagination import ListRequest, PaginatedResult
 
 __all__ = [
@@ -130,6 +135,10 @@ __all__ = [
     "GroupBiddingMode",
     "GroupAutoBidMode",
     "ScheduleType",
+    "CounterStatus",
+    "CounterGoalTargetType",
+    "CounterGoalOccurrenceType",
+    "CounterGoalStatus",
     # exceptions
     "AvitoAdsError",
     "ConfigurationError",
@@ -152,4 +161,8 @@ __all__ = [
     "CreativesFilter",
     "ListRequest",
     "PaginatedResult",
+    # счётчики и цели
+    "Counter",
+    "CounterGoal",
+    "CounterGoalCondition",
 ]

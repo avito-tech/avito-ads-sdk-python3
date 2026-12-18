@@ -772,6 +772,121 @@
         },
         "type": "object"
       },
+      "CreatePixelGoalCondition": {
+        "anyOf": [
+          {
+            "properties": {
+              "goalName": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "occurrenceType": {
+                "enum": [
+                  "pageView",
+                  "page_view",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "watchPageUrl": {
+                "pattern": "\\S",
+                "type": "string"
+              }
+            },
+            "required": [
+              "watchPageUrl"
+            ],
+            "title": "Просмотр страницы"
+          },
+          {
+            "properties": {
+              "goalName": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "occurrenceType": {
+                "enum": [
+                  "jsGoal",
+                  "js_goal",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "watchPageUrl": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "goalName"
+            ],
+            "title": "JS-событие"
+          },
+          {
+            "properties": {
+              "goalName": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "occurrenceType": {
+                "enum": [
+                  "visit"
+                ],
+                "type": "string"
+              },
+              "watchPageUrl": {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "occurrenceType"
+            ],
+            "title": "Визит"
+          }
+        ],
+        "description": "Выберите вариант условия, чтобы увидеть допустимые значения и обязательные поля:\n\n| Событие | `occurrenceType` | Дополнительное поле |\n| --- | --- | --- |\n| Просмотр страницы | `pageView` или `page_view` | `watchPageUrl` |\n| JS-событие | `jsGoal` или `js_goal` | `goalName` |\n| Визит | `visit` | — |\n\nЕсли опустить `occurrenceType` или передать `null`, сервис определит событие по `watchPageUrl` или `goalName`.\nЦель визита создаётся со счётчиком. Цели электронной торговли создаются автоматически.",
+        "properties": {
+          "goalName": {
+            "description": "Имя JS-события, от 1 до 100 символов после удаления пробелов по краям.",
+            "nullable": true,
+            "type": "string"
+          },
+          "occurrenceType": {
+            "description": "Тип события, при котором срабатывает цель.",
+            "enum": [
+              "pageView",
+              "jsGoal",
+              "visit",
+              "page_view",
+              "js_goal",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "watchPageUrl": {
+            "description": "Маска URL, от 1 до 3000 символов после удаления пробелов по краям.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Creative": {
         "properties": {
           "accountID": {
@@ -1698,6 +1813,171 @@
         ],
         "type": "string"
       },
+      "PixelCounter": {
+        "properties": {
+          "accountID": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dataLayerName": {
+            "description": "null означает использование имени dataLayer по умолчанию.",
+            "nullable": true,
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ecomEnabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "favicon": {
+            "description": "Иконка сайта в формате data URI, если доступна и withFavicon=true.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lastEventAt": {
+            "description": "Дата и время последнего полученного события в RFC3339; null, если событий не было.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "mainDomain": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "description": "Статус поступления событий: active — события приходят; no_data — событий ещё не было или последнее событие старше семи дней. Проверьте, что код счётчика правильно установлен на сайте; данные могут появиться не сразу. unknown — статус не определён.",
+            "enum": [
+              "unknown",
+              "active",
+              "no_data"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "accountID",
+          "name",
+          "mainDomain",
+          "domains",
+          "status",
+          "createdAt",
+          "favicon",
+          "lastEventAt",
+          "ecomEnabled",
+          "dataLayerName"
+        ],
+        "type": "object"
+      },
+      "PixelGoal": {
+        "properties": {
+          "counterID": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lastEventAt": {
+            "description": "Дата последнего события в RFC3339; null, если событий не было.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "occurrenceCondition": {
+            "$ref": "#/components/schemas/PixelGoalOccurrenceCondition"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetType": {
+            "description": "Тип цели из pixel-counters; unknown — неизвестный тип.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "counterID",
+          "name",
+          "targetType",
+          "occurrenceCondition",
+          "status",
+          "lastEventAt"
+        ],
+        "type": "object"
+      },
+      "PixelGoalOccurrenceCondition": {
+        "description": "pageView требует watchPageUrl; jsGoal требует goalName; visit не принимает дополнительные поля; ecom требует ecomEventName. Правила проверяются pixel-counters.",
+        "nullable": true,
+        "properties": {
+          "ecomEventName": {
+            "description": "Тип ecommerce-события, поддержанный pixel-counters.",
+            "nullable": true,
+            "type": "string"
+          },
+          "goalName": {
+            "description": "Имя JS-события. Проверяется pixel-counters.",
+            "nullable": true,
+            "type": "string"
+          },
+          "occurrenceType": {
+            "$ref": "#/components/schemas/PixelGoalOccurrenceType"
+          },
+          "watchPageUrl": {
+            "description": "Маска URL. Проверяется pixel-counters.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PixelGoalOccurrenceType": {
+        "description": "Тип условия срабатывания цели.",
+        "nullable": true,
+        "type": "string"
+      },
+      "PixelGoalTargetType": {
+        "description": "Тип цели пикселя",
+        "enum": [
+          "purchase",
+          "subscription",
+          "application_filling_out",
+          "contact",
+          "registration",
+          "visit",
+          "ecom"
+        ],
+        "type": "string"
+      },
+      "PixelGoalTargetTypeUpdate": {
+        "description": "Новый тип цели. При пропуске поля или значении null текущий тип сохраняется",
+        "enum": [
+          "purchase",
+          "subscription",
+          "application_filling_out",
+          "contact",
+          "registration",
+          "visit",
+          "ecom"
+        ],
+        "nullable": true,
+        "type": "string"
+      },
       "ScheduleType": {
         "description": "Тип расписания показов",
         "enum": [
@@ -2410,6 +2690,80 @@
         ],
         "type": "object"
       },
+      "V1CreatePixelCounterIn": {
+        "example": {
+          "mainDomain": "string",
+          "name": "string"
+        },
+        "properties": {
+          "mainDomain": {
+            "description": "Основной домен сайта с протоколом http или https, до 100 символов Unicode после удаления пробелов по краям.",
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "name": {
+            "description": "Имя счётчика, до 100 символов Unicode после удаления пробелов по краям. Если не задано, используется title сайта или домен.",
+            "minLength": 1,
+            "nullable": true,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mainDomain"
+        ],
+        "type": "object"
+      },
+      "V1CreatePixelCounterOut": {
+        "properties": {
+          "createdID": {
+            "description": "ID созданного счётчика.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "createdID"
+        ],
+        "type": "object"
+      },
+      "V1CreatePixelGoalIn": {
+        "properties": {
+          "name": {
+            "description": "Название цели. Проверяется pixel-counters.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "occurrenceCondition": {
+            "$ref": "#/components/schemas/CreatePixelGoalCondition"
+          },
+          "targetType": {
+            "$ref": "#/components/schemas/PixelGoalTargetType"
+          }
+        },
+        "required": [
+          "name",
+          "targetType",
+          "occurrenceCondition"
+        ],
+        "type": "object"
+      },
+      "V1CreatePixelGoalOut": {
+        "properties": {
+          "createdID": {
+            "description": "ID созданной цели.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "createdID"
+        ],
+        "type": "object"
+      },
       "V1GetAccountBalanceByIdOut": {
         "example": {
           "balance": 123,
@@ -2994,6 +3348,34 @@
         ],
         "type": "object"
       },
+      "V1GetPixelCountersListOut": {
+        "properties": {
+          "counters": {
+            "items": {
+              "$ref": "#/components/schemas/PixelCounter"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "counters"
+        ],
+        "type": "object"
+      },
+      "V1GetPixelGoalsListOut": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/PixelGoal"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "goals"
+        ],
+        "type": "object"
+      },
       "V1GetUsersListByAccountOut": {
         "properties": {
           "total": {
@@ -3066,13 +3448,95 @@
           "amount"
         ],
         "type": "object"
+      },
+      "V1UpdatePixelCounterIn": {
+        "anyOf": [
+          {
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "title": "Передано имя счётчика"
+          },
+          {
+            "properties": {
+              "dataLayerName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "dataLayerName"
+            ],
+            "title": "Передано имя слоя данных"
+          },
+          {
+            "properties": {
+              "ecomEnabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ecomEnabled"
+            ],
+            "title": "Передана настройка электронной торговли"
+          }
+        ],
+        "description": "Отсутствующее поле или null сохраняет значение. Пустой запрос отклоняется. dataLayerName нельзя сбросить в null.",
+        "example": {
+          "dataLayerName": "string",
+          "ecomEnabled": true,
+          "name": "string"
+        },
+        "properties": {
+          "dataLayerName": {
+            "description": "Имя слоя данных, до 100 символов Unicode после удаления пробелов по краям.",
+            "minLength": 1,
+            "nullable": true,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "ecomEnabled": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Имя счётчика, до 100 символов Unicode после удаления пробелов по краям.",
+            "minLength": 1,
+            "nullable": true,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "V1UpdatePixelGoalIn": {
+        "description": "Изменение названия и типа цели. Отсутствующие поля и null сохраняют текущие значения.",
+        "example": {
+          "name": "string",
+          "targetType": "purchase"
+        },
+        "properties": {
+          "name": {
+            "description": "Название цели",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetType": {
+            "$ref": "#/components/schemas/PixelGoalTargetTypeUpdate"
+          }
+        },
+        "type": "object"
       }
     }
   },
   "info": {
     "description": "Публичное API кабинета Авито Реклама",
     "title": "Авито Реклама",
-    "version": "1.7.1",
+    "version": "1.8.0",
     "x-skip-documentation": false
   },
   "openapi": "3.0.0",
@@ -6009,6 +6473,909 @@
         },
         "x-rate-limiter": {
           "default": 500
+        }
+      }
+    },
+    "/ads/v1/account/{accountID}/pixel/counters": {
+      "get": {
+        "description": "Требуется право `counter.read`.\n\nВозвращает список счётчиков аккаунта. Чтобы получить иконки сайтов, передайте `withFavicon=true`.\nЛимит метода — 10 запросов в минуту.\n",
+        "operationId": "V1GetPixelCountersList",
+        "parameters": [
+          {
+            "example": 1,
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "example": 20,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "example": true,
+            "in": "query",
+            "name": "withFavicon",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1GetPixelCountersListOut"
+                }
+              }
+            },
+            "description": "Успешный запрос",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после запроса.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректные параметры"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещён"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Счётчик не найден в аккаунте"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Превышен лимит запросов или недостаточно API-баллов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "summary": "Получить счётчики пикселя аккаунта",
+        "x-cost": {
+          "default": 5,
+          "type": "integer"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "accountID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "description": "Требуется право `counter.write`.\n\nСоздаёт счётчик для сайта и возвращает его ID в поле `createdID`. Вместе со счётчиком появляется цель «Визит».\nЛимит метода — 10 запросов в минуту.\n",
+        "operationId": "V1CreatePixelCounter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V1CreatePixelCounterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1CreatePixelCounterOut"
+                }
+              }
+            },
+            "description": "Успешный запрос",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после запроса.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректные параметры"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещён"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Превышен лимит запросов или недостаточно API-баллов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "summary": "Создать счётчик пикселя",
+        "x-cost": {
+          "default": 10,
+          "type": "integer"
+        }
+      }
+    },
+    "/ads/v1/account/{accountID}/pixel/counters/{counterID}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "accountID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "counterID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Требуется право `counter.write`.\n\nИзменяет имя счётчика, настройки сбора событий электронной торговли или имя слоя данных. Возвращает `204` без тела.\nЛимит метода — 10 запросов в минуту.\n",
+        "operationId": "V1UpdatePixelCounter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V1UpdatePixelCounterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Успешный запрос",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после запроса.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректные параметры"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещён"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Счётчик не найден в аккаунте"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Превышен лимит запросов или недостаточно API-баллов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "summary": "Обновить настройки счётчика пикселя",
+        "x-cost": {
+          "default": 10,
+          "type": "integer"
+        }
+      }
+    },
+    "/ads/v1/account/{accountID}/pixel/counters/{counterID}/goals": {
+      "get": {
+        "description": "Требуется право `counter.read`.\n\nВозвращает список целей счётчика с условиями срабатывания и датой последнего события.\nЛимит метода — 10 запросов в минуту.\n",
+        "operationId": "V1GetPixelGoalsList",
+        "parameters": [
+          {
+            "example": 1,
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "example": 20,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "nullable": true,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1GetPixelGoalsListOut"
+                }
+              }
+            },
+            "description": "Успешный запрос",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после запроса.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректные параметры"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещён"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Счётчик не найден в аккаунте"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Превышен лимит запросов или недостаточно API-баллов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "summary": "Получить цели счётчика пикселя",
+        "x-cost": {
+          "default": 5,
+          "type": "integer"
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "accountID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "counterID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "description": "Требуется право `counter.write`.\n\nСоздаёт цель для счётчика и возвращает её ID в поле `createdID`. Передайте название, тип цели и условие срабатывания.\nЛимит метода — 10 запросов в минуту.\n",
+        "operationId": "V1CreatePixelGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "jsEvent": {
+                  "summary": "JavaScript-событие",
+                  "value": {
+                    "name": "string",
+                    "occurrenceCondition": {
+                      "goalName": "string",
+                      "occurrenceType": "jsGoal",
+                      "watchPageUrl": null
+                    },
+                    "targetType": "purchase"
+                  }
+                },
+                "pageView": {
+                  "summary": "Просмотр страницы",
+                  "value": {
+                    "name": "string",
+                    "occurrenceCondition": {
+                      "goalName": null,
+                      "occurrenceType": "pageView",
+                      "watchPageUrl": "string"
+                    },
+                    "targetType": "purchase"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/V1CreatePixelGoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1CreatePixelGoalOut"
+                }
+              }
+            },
+            "description": "Успешный запрос",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после запроса.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректные параметры"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещён"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Счётчик не найден в аккаунте"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Превышен лимит запросов или недостаточно API-баллов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "summary": "Создать цель пикселя",
+        "x-cost": {
+          "default": 10,
+          "type": "integer"
+        }
+      }
+    },
+    "/ads/v1/account/{accountID}/pixel/counters/{counterID}/goals/{goalID}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "accountID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "counterID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "goalID",
+          "required": true,
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Требуется право `counter.write`.\n\nИзменяет название или тип цели. Условие срабатывания сохраняется. Возвращает `204` без тела.\nЛимит метода — 10 запросов в минуту.\n",
+        "operationId": "V1UpdatePixelGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V1UpdatePixelGoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Успешный запрос",
+            "headers": {
+              "Api-Point-Balance": {
+                "description": "Остаток API-баллов после запроса.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Некорректные параметры"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Не авторизован"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Доступ запрещён"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Счётчик или цель не найдены в аккаунте"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Превышен лимит запросов или недостаточно API-баллов"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Сервис недоступен"
+          }
+        },
+        "summary": "Обновить цель пикселя",
+        "x-cost": {
+          "default": 10,
+          "type": "integer"
         }
       }
     },

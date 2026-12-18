@@ -14,13 +14,13 @@ Python SDK для API **Авито Реклама** (Avito Ads API).
 
 ## Версия SDK и API
 
-Версия SDK = версия публичного API (swagger), под которую он собран. Текущая — **1.7.1**:
+Версия SDK = версия публичного API (swagger), под которую он собран. Текущая — **1.8.0**:
 
 ```python
 import avito_ads
 
-print(avito_ads.__version__)   # "1.7.1" — версия пакета
-print(avito_ads.API_VERSION)   # "1.7.1" — версия swagger (info.version в openapi.json)
+print(avito_ads.__version__)   # "1.8.0" — версия пакета
+print(avito_ads.API_VERSION)   # "1.8.0" — версия swagger (info.version в openapi.json)
 ```
 
 Спецификация лежит в корне репозитория (`openapi.json`); CI проверяет, что версия пакета,
@@ -146,7 +146,7 @@ config = config.with_async_client(httpx.AsyncClient(http2=True))
 
 ```python
 config = config.with_user_agent("my-app/1.0")
-print(config.effective_user_agent)   # my-app/1.0 avito-ads-sdk-python3/1.7.1
+print(config.effective_user_agent)   # my-app/1.0 avito-ads-sdk-python3/1.8.0
 ```
 
 Если в вашем значении метка `avito-ads-sdk-python3/` уже есть (без учёта регистра), второй раз она
@@ -278,6 +278,17 @@ print("ID договора:", created.id)
 ```
 
 Доступны быстрые конструкторы `ContractBuilder.service()`, `ContractBuilder.intermediary_contract()` и `ContractBuilder.external("CID")`. Дополнительное соглашение создаётся вызовом `.parent_id(...)` (поле `intermediary` при этом передавать нельзя).
+
+`build()` проверяет поля по типу договора — как в таблице «Что обязательно по типу» документации API:
+
+| Тип | Обязательно | Нельзя |
+|---|---|---|
+| `service` | `subject`, `date` | `cid` |
+| `intermediary` | `subject`, `object`, `date` | `cid` |
+| `external` | `cid` | `parent_id`, `number`, `subject`, `object` |
+
+Номер договора (`number()`) для `service` и `intermediary` необязателен: если его не задать, поле не попадёт в
+запрос.
 
 `reporting_required()` и `funds_allocation_to_principal()` необязательны для всех типов договоров: если их не
 вызвать, поля не попадут в запрос и API подставит `false`.
@@ -435,6 +446,63 @@ client.users.set_role(user_id=42, role=UserRole.VIEWER)
 client.users.delete(user_id=42)
 ```
 
+### Счётчики и цели
+
+Счётчик собирает события с сайта рекламодателя, цели счётчика — действия, по которым считаются конверсии.
+Ресурс `client.counters`: список, создание и изменение счётчиков и их целей.
+
+```python
+from avito_ads import CounterGoalCondition, CounterGoalTargetType, CounterStatus
+
+# Список счётчиков: все страницы; with_favicon=True добавит иконки сайтов (Counter.favicon)
+for counter in client.counters.iterate():
+    print(counter.id, counter.name, counter.main_domain, counter.status)
+    if counter.status == CounterStatus.NO_DATA:
+        print("  событий нет: проверьте, что код счётчика установлен на сайте")
+
+counter_id = 3771894
+
+# Цели счётчика с условиями срабатывания
+for goal in client.counters.iterate_goals(counter_id):
+    condition = goal.occurrence_condition
+    print(goal.id, goal.name, goal.target_type, condition.occurrence_type if condition else None)
+
+# Создать цель на JS-событие — возвращается ID цели
+goal_id = client.counters.create_goal(
+    counter_id,
+    name="Заявка с сайта",
+    target_type=CounterGoalTargetType.APPLICATION_FILLING_OUT,
+    condition=CounterGoalCondition.js_event("lead_form_sent"),
+)
+
+# Переименовать цель (условие срабатывания не меняется); ответ API — 204 без тела
+client.counters.update_goal(counter_id, goal_id, name="Заявка с лендинга")
+```
+
+Другие условия: `CounterGoalCondition.page_view("https://example.com/thanks*")` — просмотр страницы по маске
+URL, `CounterGoalCondition.visit()` — визит. Можно передать и готовый словарь `occurrenceCondition` — он уходит в
+API без проверки. Цель «Визит» API создаёт вместе со счётчиком, цели электронной торговли — сам при получении
+событий.
+
+```python
+counter_id = client.counters.create("https://example.com", name="Мой сайт")   # ID нового счётчика
+client.counters.update(counter_id, ecom_enabled=True, data_layer_name="dataLayer")  # только заданные поля
+page = client.counters.list(limit=200, page=1, with_favicon=True)
+```
+
+- Лимит API — **10 запросов в минуту на каждый метод** счётчиков и целей. При превышении API отвечает `429`, и
+  клиент повторяет запрос с паузой (см. «Лимиты и повторы»). Поэтому `iterate()` и `iterate_goals()` по умолчанию
+  берут страницы по 200 — наибольший `limit` в API.
+- `list()` и `list_goals()`: `limit` — от 1 до 200 (по умолчанию 100, как в API), `page` — от 1; вне границ —
+  `ValidationError` до запроса. Общего числа записей API не возвращает: `total` у страницы — `0`, а
+  `has_next_page()` истинно, если пришло ровно `limit` элементов.
+- `update()` и `update_goal()` передают только заданные поля; если не задано ни одно — `ValidationError` до
+  запроса. Имя слоя данных счётчика нельзя сбросить к значению по умолчанию — только заменить.
+- `create()` не проверяет длину и протокол домена — это делает API (ответ `400` — `BadRequestError`).
+- Статус счётчика, тип и статус цели, тип условия возвращаются строкой как есть; известные значения — в
+  `CounterStatus`, `CounterGoalTargetType`, `CounterGoalStatus`, `CounterGoalOccurrenceType`. `last_event_at`,
+  `favicon`, `ecom_enabled`, `data_layer_name` и поля условия — `None`, если значения нет.
+
 ## Права ключа
 
 Права выбираются в кабинете при создании или изменении API-ключа (**Аккаунт → API**), в запросе токена их
@@ -457,6 +525,8 @@ client.users.delete(user_id=42)
 | `statistics.campaign()`, `statistics.groups()`, `statistics.creatives()` | `stats.read` |
 | `users.list()` | `account.read` |
 | `users.add()`, `users.set_role()`, `users.delete()` | `account.write` |
+| `counters.list()`, `counters.iterate()`, `counters.list_goals()`, `counters.iterate_goals()` | `counter.read` |
+| `counters.create()`, `counters.update()`, `counters.create_goal()`, `counters.update_goal()` | `counter.write` |
 
 В асинхронном клиенте — те же методы и права.
 
@@ -476,6 +546,9 @@ for campaign in result:
 if result.has_next_page():
     next_page = client.campaigns.list(limit=50, page=2)
 ```
+
+У списков счётчиков и целей (`counters.list()`, `counters.list_goals()`) API не возвращает `total`: он равен `0`, а
+`has_next_page()` определяется по заполненности страницы — см. «Счётчики и цели».
 
 Чтобы обойти все страницы автоматически, используйте `iterate()` — он возвращает генератор и подгружает страницы по мере необходимости:
 
@@ -509,7 +582,7 @@ f = (
 campaigns = client.campaigns.list(f)
 ```
 
-Значения `statuses` передаются в API без проверки на клиенте — доступны все статусы swagger 1.7.1,
+Значения `statuses` передаются в API без проверки на клиенте — доступны все статусы swagger 1.8.0,
 включая `will_launch_soon`, `partially_active`, `will_stop_soon`, `pausing`, `unpausing`.
 
 Пустой фильтр корректно сериализуется в JSON-объект `{}`, как того требует API.
@@ -544,7 +617,7 @@ except ApiError as exc:
 
 ## Лимиты и повторы
 
-API ограничивает частоту запросов (порядка 500 в минуту). Клиент автоматически повторяет запросы при `429` и `5xx` с экспоненциальной задержкой и учитывает заголовок `Retry-After`. Остаток лимита доступен из заголовка `Api-Point-Balance` (например, `PaginatedResult.api_point_balance`).
+API ограничивает частоту запросов (порядка 500 в минуту; у методов счётчиков и целей — 10 в минуту на метод). Клиент автоматически повторяет запросы при `429` и `5xx` с экспоненциальной задержкой и учитывает заголовок `Retry-After`. Остаток лимита доступен из заголовка `Api-Point-Balance` (например, `PaginatedResult.api_point_balance`).
 
 ## Интеграция с Django
 

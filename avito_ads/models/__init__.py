@@ -8,6 +8,7 @@ from .base import Model
 from .campaign import Campaign, CampaignGoals
 from .child_account import ChildAccount
 from .contract import Contract
+from .counter import Counter, CounterGoal, CounterGoalCondition
 from .created import (
     CreatedAccount,
     CreatedAdvertiser,
@@ -41,6 +42,9 @@ __all__ = [
     "Landing",
     "ChildAccount",
     "Contract",
+    "Counter",
+    "CounterGoal",
+    "CounterGoalCondition",
     "CreatedAccount",
     "CreatedAdvertiser",
     "CreatedChildAccount",
