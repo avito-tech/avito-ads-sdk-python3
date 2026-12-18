@@ -12,6 +12,7 @@ from .resources import (
     AsyncCampaignResource,
     AsyncChildAccountResource,
     AsyncContractResource,
+    AsyncCounterResource,
     AsyncCreativeResource,
     AsyncGroupResource,
     AsyncStatisticsResource,
@@ -78,6 +79,7 @@ class AsyncClient:
         self.creatives = AsyncCreativeResource(self._http, account_id)
         self.statistics = AsyncStatisticsResource(self._http, account_id)
         self.users = AsyncUserResource(self._http, account_id)
+        self.counters = AsyncCounterResource(self._http, account_id)
 
     @property
     def configuration(self) -> Configuration:

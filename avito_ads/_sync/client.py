@@ -12,6 +12,7 @@ from .resources import (
     CampaignResource,
     ChildAccountResource,
     ContractResource,
+    CounterResource,
     CreativeResource,
     GroupResource,
     StatisticsResource,
@@ -83,6 +84,7 @@ class Client:
         self.creatives = CreativeResource(self._http, account_id)
         self.statistics = StatisticsResource(self._http, account_id)
         self.users = UserResource(self._http, account_id)
+        self.counters = CounterResource(self._http, account_id)
 
     @property
     def configuration(self) -> Configuration:

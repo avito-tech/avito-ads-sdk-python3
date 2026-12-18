@@ -171,3 +171,119 @@ def test_explicit_flags_are_sent_as_is():
     )
     assert body["isReportingRequired"] is False
     assert body["isFundsAllocationToPrincipal"] is True
+
+
+# --- Правила по типу (таблица «Что обязательно по типу», 1.8.0) -------------
+
+
+def _service():
+    return (
+        ContractBuilder.service()
+        .advertiser(1)
+        .counterparty_type("direct_with_advertiser")
+        .subject("distribution")
+        .date("2025-01-01")
+        .intermediary({"inn": "1"})
+    )
+
+
+def _intermediary():
+    return (
+        ContractBuilder.intermediary_contract()
+        .advertiser(1)
+        .counterparty_type("direct_with_advertiser")
+        .subject("mediation")
+        .object("commercial")
+        .date("2025-01-01")
+        .intermediary({"inn": "1"})
+    )
+
+
+def _external():
+    return (
+        ContractBuilder.external("EXT-1")
+        .advertiser(1)
+        .counterparty_type("advertiser_intermediary")
+        .intermediary({"inn": "1"})
+    )
+
+
+@pytest.mark.parametrize("builder", [_service, _intermediary])
+def test_number_is_optional_for_service_and_intermediary(builder):
+    body = builder().build()
+    assert "number" not in body
+
+    body = builder().number("N-1").build()
+    assert body["number"] == "N-1"
+
+
+def test_number_is_optional_for_additional_agreement():
+    body = (
+        ContractBuilder.service()
+        .advertiser(1)
+        .counterparty_type("direct_with_advertiser")
+        .subject("distribution")
+        .date("2025-01-01")
+        .parent_id(100)
+        .build()
+    )
+    assert body["parentId"] == 100
+    assert "number" not in body
+
+
+@pytest.mark.parametrize(
+    ("builder", "missing", "message"),
+    [
+        (lambda: ContractBuilder.service(), "subject", "service обязателен subject"),
+        (lambda: ContractBuilder.service().subject("distribution"), "date",
+         "service обязателен date"),
+        (lambda: ContractBuilder.intermediary_contract(), "subject",
+         "intermediary обязателен subject"),
+        (lambda: ContractBuilder.intermediary_contract().subject("mediation"), "object",
+         "intermediary обязателен object"),
+        (lambda: ContractBuilder.intermediary_contract().subject("mediation").object("commercial"),
+         "date", "intermediary обязателен date"),
+        (lambda: ContractBuilder.create().type("external"), "cid", r"\(external\) обязателен cid"),
+    ],
+)
+def test_required_fields_by_type(builder, missing, message):
+    with pytest.raises(ValidationError, match=message):
+        (
+            builder()
+            .advertiser(1)
+            .counterparty_type("direct_with_advertiser")
+            .intermediary({"inn": "1"})
+            .build()
+        )
+
+
+@pytest.mark.parametrize("builder", [_service, _intermediary])
+def test_cid_is_forbidden_for_service_and_intermediary(builder):
+    with pytest.raises(ValidationError, match="нельзя передавать cid"):
+        builder().cid("EXT-1").build()
+
+
+@pytest.mark.parametrize(
+    ("setter", "field"),
+    [
+        (lambda b: b.parent_id(5), "parentId"),
+        (lambda b: b.number("N-1"), "number"),
+        (lambda b: b.subject("distribution"), "subject"),
+        (lambda b: b.object("commercial"), "object"),
+    ],
+)
+def test_external_forbidden_fields(setter, field):
+    with pytest.raises(ValidationError, match=rf"\(external\) нельзя передавать {field}\."):
+        setter(_external()).build()
+
+
+def test_external_date_is_allowed():
+    body = _external().date("2025-01-01").build()
+    assert body == {
+        "type": "external",
+        "cid": "EXT-1",
+        "advertiserId": 1,
+        "description": "advertiser_intermediary",
+        "intermediary": {"inn": "1"},
+        "date": "2025-01-01",
+    }

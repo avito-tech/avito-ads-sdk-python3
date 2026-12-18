@@ -6,12 +6,12 @@
 
 from __future__ import annotations
 
-from typing import Any, AsyncIterator, Dict, Iterable, List, Optional, Union
+from typing import Any, AsyncIterator, Dict, Iterable, List, Mapping, Optional, Union
 
 from .._core import operations as ops
 from .._core.operations import FilterType
 from ..contract_builder import ContractBuilder
-from ..enums import LegalType, UserRole
+from ..enums import CounterGoalTargetType, LegalType, UserRole
 from ..models import (
     Account,
     Advertiser,
@@ -20,6 +20,9 @@ from ..models import (
     CampaignStatisticResult,
     ChildAccount,
     Contract,
+    Counter,
+    CounterGoal,
+    CounterGoalCondition,
     CreatedAccount,
     CreatedAdvertiser,
     CreatedChildAccount,
@@ -31,7 +34,12 @@ from ..models import (
     GroupStatistic,
     User,
 )
-from ..pagination import DEFAULT_LIMIT, PaginatedResult, iterate_pages_async
+from ..pagination import (
+    DEFAULT_LIMIT,
+    PaginatedResult,
+    iterate_numbered_pages_async,
+    iterate_pages_async,
+)
 from .transport import AsyncHttpTransport
 
 
@@ -467,6 +475,174 @@ class AsyncUserResource(_AsyncResource):
         await self._http.execute(ops.delete_user(self._account_id, user_id))
 
 
+class AsyncCounterResource(_AsyncResource):
+    """Счётчики сайта и их цели.
+
+    Лимит API — **10 запросов в минуту на каждый метод** (у остальных методов API —
+    500). При превышении API отвечает 429, и транспорт повторяет запрос с паузой
+    (``Retry-After`` или экспоненциальная задержка, не больше ``max_retries`` раз).
+    В API у списков нет ``total``: у страниц ``total == 0``, а следующая страница
+    есть, если текущая заполнена целиком.
+    """
+
+    async def list(
+        self,
+        limit: int = ops.COUNTERS_DEFAULT_LIMIT,
+        page: int = 1,
+        with_favicon: bool = False,
+    ) -> PaginatedResult[Counter]:
+        """Страница счётчиков аккаунта (``GET /v1/account/{accountID}/pixel/counters``).
+
+        ``limit`` — от 1 до 200 (по умолчанию 100, как в API), ``page`` — от 1; вне
+        границ — :class:`~avito_ads.exceptions.ValidationError` до запроса.
+        ``with_favicon=True`` добавляет иконки сайтов (``Counter.favicon``).
+        ``total`` API не возвращает — у результата он ``0``; следующая страница есть,
+        если пришло ровно ``limit`` счётчиков (``has_next_page()``).
+
+        Лимит API — 10 запросов в минуту. Право ключа: ``counter.read``.
+        """
+        return await self._http.execute(
+            ops.list_counters(self._account_id, limit, page, with_favicon)
+        )
+
+    def iterate(
+        self, limit: int = ops.COUNTERS_ITERATE_LIMIT, with_favicon: bool = False
+    ) -> AsyncIterator[Counter]:
+        """Асинхронный перебор всех счётчиков по всем страницам.
+
+        Следующая страница запрашивается, пока пришло ровно ``limit`` счётчиков.
+        По умолчанию ``limit = 200`` — наибольший в API: лимит метода — 10 запросов
+        в минуту, и при большом числе страниц SDK ждёт по ответу 429.
+
+        Право ключа: ``counter.read``.
+        """
+        ops.assert_counters_page(limit, 1)
+
+        async def loader(page: int) -> PaginatedResult[Counter]:
+            return await self._http.execute(
+                ops.list_counters(self._account_id, limit, page, with_favicon)
+            )
+
+        return iterate_numbered_pages_async(loader)
+
+    async def create(self, main_domain: str, name: Optional[str] = None) -> int:
+        """Создаёт счётчик для сайта и возвращает его ID (``POST …/pixel/counters``).
+
+        ``main_domain`` — основной домен сайта с протоколом ``http`` или ``https``, до
+        100 символов. ``name`` — имя счётчика до 100 символов; не задано — в запрос не
+        передаётся, и API возьмёт заголовок сайта или домен. Длину и протокол проверяет
+        API (ответ 400 — ``BadRequestError``). Вместе со счётчиком API создаёт цель «Визит».
+
+        Лимит API — 10 запросов в минуту. Право ключа: ``counter.write``.
+        """
+        return await self._http.execute(ops.create_counter(self._account_id, main_domain, name))
+
+    async def update(
+        self,
+        counter_id: int,
+        *,
+        name: Optional[str] = None,
+        ecom_enabled: Optional[bool] = None,
+        data_layer_name: Optional[str] = None,
+    ) -> None:
+        """Изменяет счётчик (``PATCH …/pixel/counters/{counterID}``); API отвечает 204.
+
+        В запрос попадают только заданные поля (``None`` — не менять). Если не задано
+        ни одно — :class:`~avito_ads.exceptions.ValidationError` до запроса (пустой
+        запрос API отклоняет). ``name`` и ``data_layer_name`` — до 100 символов;
+        ``ecom_enabled`` — сбор событий электронной торговли. Имя слоя данных нельзя
+        сбросить к значению по умолчанию — только заменить другим.
+
+        Лимит API — 10 запросов в минуту. Право ключа: ``counter.write``.
+        """
+        await self._http.execute(
+            ops.update_counter(
+                self._account_id, counter_id, name, ecom_enabled, data_layer_name
+            )
+        )
+
+    async def list_goals(
+        self, counter_id: int, limit: int = ops.COUNTERS_DEFAULT_LIMIT, page: int = 1
+    ) -> PaginatedResult[CounterGoal]:
+        """Страница целей счётчика (``GET …/pixel/counters/{counterID}/goals``).
+
+        Условия срабатывания — в ``CounterGoal.occurrence_condition``. ``limit`` — от 1
+        до 200 (по умолчанию 100), ``page`` — от 1; вне границ —
+        :class:`~avito_ads.exceptions.ValidationError` до запроса. ``total`` API не
+        возвращает — у результата он ``0``; следующая страница есть, если пришло ровно
+        ``limit`` целей.
+
+        Лимит API — 10 запросов в минуту. Право ключа: ``counter.read``.
+        """
+        return await self._http.execute(
+            ops.list_counter_goals(self._account_id, counter_id, limit, page)
+        )
+
+    def iterate_goals(
+        self, counter_id: int, limit: int = ops.COUNTERS_ITERATE_LIMIT
+    ) -> AsyncIterator[CounterGoal]:
+        """Асинхронный перебор всех целей счётчика по всем страницам.
+
+        Следующая страница запрашивается, пока пришло ровно ``limit`` целей.
+        По умолчанию ``limit = 200``: лимит метода — 10 запросов в минуту, и при большом
+        числе страниц SDK ждёт по ответу 429.
+
+        Право ключа: ``counter.read``.
+        """
+        ops.assert_counters_page(limit, 1)
+
+        async def loader(page: int) -> PaginatedResult[CounterGoal]:
+            return await self._http.execute(
+                ops.list_counter_goals(self._account_id, counter_id, limit, page)
+            )
+
+        return iterate_numbered_pages_async(loader)
+
+    async def create_goal(
+        self,
+        counter_id: int,
+        name: str,
+        target_type: Union[str, CounterGoalTargetType],
+        condition: Union[CounterGoalCondition, Mapping[str, Any]],
+    ) -> int:
+        """Создаёт цель счётчика и возвращает её ID (``POST …/pixel/counters/{counterID}/goals``).
+
+        ``name`` — название цели, от 1 до 100 символов. ``target_type`` — элемент
+        :class:`~avito_ads.enums.CounterGoalTargetType` или строка (передаётся как есть).
+        ``condition`` — условие срабатывания: ``CounterGoalCondition.page_view(url)``,
+        ``CounterGoalCondition.js_event(name)``, ``CounterGoalCondition.visit()`` или
+        готовый словарь ``occurrenceCondition`` (передаётся без проверки).
+
+        Цель «Визит» API создаёт вместе со счётчиком, цели электронной торговли — сам при
+        получении событий.
+
+        Лимит API — 10 запросов в минуту. Право ключа: ``counter.write``.
+        """
+        return await self._http.execute(
+            ops.create_counter_goal(self._account_id, counter_id, name, target_type, condition)
+        )
+
+    async def update_goal(
+        self,
+        counter_id: int,
+        goal_id: int,
+        *,
+        name: Optional[str] = None,
+        target_type: Union[str, CounterGoalTargetType, None] = None,
+    ) -> None:
+        """Изменяет название или тип цели (``PATCH …/goals/{goalID}``); API отвечает 204.
+
+        В запрос попадают только заданные поля (``None`` — не менять). Если не задано
+        ни одно — :class:`~avito_ads.exceptions.ValidationError` до запроса. Условие
+        срабатывания цели не меняется.
+
+        Лимит API — 10 запросов в минуту. Право ключа: ``counter.write``.
+        """
+        await self._http.execute(
+            ops.update_counter_goal(self._account_id, counter_id, goal_id, name, target_type)
+        )
+
+
 __all__ = [
     "AsyncAccountResource",
     "AsyncChildAccountResource",
@@ -477,4 +653,5 @@ __all__ = [
     "AsyncCreativeResource",
     "AsyncStatisticsResource",
     "AsyncUserResource",
+    "AsyncCounterResource",
 ]
